@@ -19,7 +19,7 @@
     </div>
   {{/if}}
   {{#if infoHtml}}{{{infoHtml}}}{{/if}}
-  {{#unless routineEmpty}}<div class="hz-routine">{{{routineHtml}}}</div>{{/unless}}
+  {{#unless short}}{{#unless routineEmpty}}<div class="hz-routine">{{{routineHtml}}}</div>{{/unless}}{{/unless}}
   {{#if saves.length}}
     <div class="hz-saves">
       {{#each saves}}<button type="button" class="hz-save" data-cost="1" data-tooltip="{{localize 'PF2E_HAZARDER.Turn.SaveForTargets'}}" data-hz-action="save-targets" data-save-index="{{@index}}" data-token-uuid="{{../tokenUuid}}"><i class="fa-solid fa-crosshairs"></i> {{#if basic}}{{localize "PF2E_HAZARDER.Turn.Basic"}} {{/if}}{{label}} <span class="hz-dc">DC {{dc}}</span></button>{{/each}}

@@ -1,4 +1,5 @@
 import { MODULE_ID } from '../constants.js';
+import { turnCardMode } from '../services/cardModes.js';
 import { actionCost, REACTION_OPTION, saveRequestCost } from '../services/actionSpend.js';
 import { actionsRemaining } from '../services/RulesEngine.js';
 import { getSystemFlags } from '../systemCompat.js';
@@ -64,6 +65,14 @@ export async function postTurnCard(combatant) {
   const tokenDoc = combatant.token;
   const actor = combatant.actor;
   if (!tokenDoc || !actor) return null;
+  const mode = turnCardMode();
+  if (mode === 'off') {
+    await collapsePreviousTurnCard(tokenDoc);
+    await startTurnRecord(tokenDoc);
+    await postFlavor(tokenDoc);
+    return null;
+  }
+  const short = mode === 'short';
   const { plan } = getOrDraftPlan(actor);
   const state = getOrCreateState(tokenDoc, plan);
   const rawRoutine = actor.system.details.routine ?? '';
@@ -82,6 +91,7 @@ export async function postTurnCard(combatant) {
     traits,
     saves: extractSaves(rawRoutine),
     round: game.combat?.started ? game.combat.round : null,
+    short,
     items: await Promise.all(
       actor.items.map(async (i) => {
         const d = describeItem(actor, i);
@@ -94,12 +104,16 @@ export async function postTurnCard(combatant) {
   const content = await render(`modules/${MODULE_ID}/templates/turn-card.hbs`, {
     ...view,
     tokenUuid: tokenDoc.uuid,
-    infoHtml: await renderHazardInfo(actor, { liveHp: true }),
+    infoHtml: short ? '' : await renderHazardInfo(actor, { liveHp: true }),
     // "At the end of its turn, it takes its … reaction": kept in sight, with the abilities named.
-    endNotes: endOfTurnNotes(
-      rawRoutine,
-      actor.items.map((i) => ({ id: i.id, name: i.name })),
-    ),
+    // The short card leaves it out when it is posted by itself.
+    endNotes:
+      short && game.settings.get(MODULE_ID, 'endOfTurnAbilities')
+        ? []
+        : endOfTurnNotes(
+            rawRoutine,
+            actor.items.map((i) => ({ id: i.id, name: i.name })),
+          ),
   });
   await collapsePreviousTurnCard(tokenDoc);
   const gmIds = game.users.filter((u) => u.isGM).map((u) => u.id);
@@ -112,13 +126,46 @@ export async function postTurnCard(combatant) {
   await tokenDoc.setFlag(MODULE_ID, 'turnMessageId', msg.id);
   // It was drawn before it was known to be the current card: mark its first attack button now.
   ui.chat?.updateMessage?.(msg);
-  if (game.settings.get(MODULE_ID, 'publicFlavorCard')) {
-    await ChatMessage.create({
-      content: `<p>${game.i18n.format('PF2E_HAZARDER.Turn.Flavor', { name: foundry.utils.escapeHTML(tokenDoc.name) })}</p>`,
-      speaker: ChatMessage.getSpeaker({ token: tokenDoc }),
-    });
-  }
+  await postFlavor(tokenDoc);
   return msg;
+}
+
+async function postFlavor(tokenDoc) {
+  if (!game.settings.get(MODULE_ID, 'publicFlavorCard')) return;
+  await ChatMessage.create({
+    content: `<p>${game.i18n.format('PF2E_HAZARDER.Turn.Flavor', { name: foundry.utils.escapeHTML(tokenDoc.name) })}</p>`,
+    speaker: ChatMessage.getSpeaker({ token: tokenDoc }),
+  });
+}
+
+/** Without a turn card, the turn's count is kept on the token. */
+async function startTurnRecord(tokenDoc) {
+  await tokenDoc.setFlag(MODULE_ID, 'turnMessageId', null);
+  await tokenDoc.setFlag(MODULE_ID, 'turnRecord', {
+    round: game.combat?.round ?? null,
+    turn: game.combat?.turn ?? null,
+    timestamp: Date.now(),
+    spent: 0,
+  });
+}
+
+/**
+ * What keeps the count of the hazard's latest turn: its turn card, or with those turned off a
+ * stand-in for one that reads and writes the token instead (and has no `id`).
+ */
+function turnRecord(tokenDoc) {
+  const card = game.messages.get(tokenDoc.getFlag(MODULE_ID, 'turnMessageId') ?? '');
+  if (card) return card;
+  if (turnCardMode() !== 'off') return null;
+  const record = tokenDoc.getFlag(MODULE_ID, 'turnRecord');
+  if (!record) return null;
+  return {
+    id: null,
+    timestamp: record.timestamp,
+    getFlag: (_scope, key) => record[key],
+    setFlag: (scope, key, value) =>
+      tokenDoc.setFlag(scope, 'turnRecord', { ...record, [key]: value }),
+  };
 }
 
 /**
@@ -135,7 +182,7 @@ export async function postEndOfTurn(tokenDoc, { round, turn }) {
     actor.items.map((i) => ({ id: i.id, name: i.name })),
   );
   if (!notes.length) return [];
-  const card = game.messages.get(tokenDoc.getFlag(MODULE_ID, 'turnMessageId') ?? '');
+  const card = turnRecord(tokenDoc);
   const sameTurn =
     card?.getFlag(MODULE_ID, 'round') === round && card?.getFlag(MODULE_ID, 'turn') === turn;
   // Without that turn's card there is no telling what was already used: leave it to the GM.
@@ -243,7 +290,7 @@ async function applySpend(message) {
       actionType: item?.system?.actionType?.value,
     });
   }
-  const turnMessage = game.messages.get(tokenDoc.getFlag(MODULE_ID, 'turnMessageId') ?? '');
+  const turnMessage = turnRecord(tokenDoc);
   if (!turnMessage) return debug('skip: no turn card for this hazard');
   const { plan } = getOrDraftPlan(tokenDoc.actor);
   const max = actionsRemaining(getOrCreateState(tokenDoc, plan), plan) ?? 0;
@@ -253,11 +300,11 @@ async function applySpend(message) {
   if (next !== spent) await turnMessage.setFlag(MODULE_ID, 'spent', next);
 }
 
-/** The turn card of the turn this hazard is taking right now, or null. Its flags hold the spent actions. */
+/** What keeps the turn this hazard is taking right now (see `turnRecord`), or null. Its flags hold the spent actions. */
 export function currentTurnCard(tokenDoc) {
   const combat = game.combat;
   if (!tokenDoc || !combat?.started || combat.combatant?.token?.uuid !== tokenDoc.uuid) return null;
-  const card = game.messages.get(tokenDoc.getFlag(MODULE_ID, 'turnMessageId') ?? '');
+  const card = turnRecord(tokenDoc);
   const sameTurn =
     card?.getFlag(MODULE_ID, 'round') === combat.round &&
     card?.getFlag(MODULE_ID, 'turn') === combat.turn;
@@ -354,7 +401,7 @@ export function currentHazardPool() {
   if (!remaining) return null;
   const card = currentTurnCard(tokenDoc);
   const spent = card?.getFlag(MODULE_ID, 'spent') ?? 0;
-  return { combatantId: combatant.id, remaining, spent, messageId: card?.id ?? null };
+  return { combatantId: combatant.id, remaining, spent, record: card };
 }
 
 /** The action pool of the turn this hazard is taking right now, or null when it isn't its turn. */
@@ -367,8 +414,8 @@ export function hazardPool(tokenDoc) {
     total: pool.remaining,
     spent,
     left: pool.remaining - spent,
-    // The count is kept on the turn card: without one there is nowhere to write it.
-    canSpend: !!pool.messageId,
+    // A deleted turn card leaves nowhere to write the count.
+    canSpend: !!pool.record,
   };
 }
 

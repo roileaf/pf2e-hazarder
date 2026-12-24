@@ -2,6 +2,32 @@ import { MODULE_ID } from './constants.js';
 
 export function registerSettings() {
   const common = { scope: 'world', config: true, type: Boolean };
+  game.settings.register(MODULE_ID, 'trackerCard', {
+    scope: 'world',
+    config: true,
+    type: String,
+    name: 'PF2E_HAZARDER.Settings.TrackerCard.Name',
+    hint: 'PF2E_HAZARDER.Settings.TrackerCard.Hint',
+    choices: {
+      gm: 'PF2E_HAZARDER.Settings.TrackerCard.Gm',
+      players: 'PF2E_HAZARDER.Settings.TrackerCard.Players',
+      manual: 'PF2E_HAZARDER.Settings.TrackerCard.Manual',
+    },
+    default: 'gm',
+  });
+  game.settings.register(MODULE_ID, 'turnCard', {
+    scope: 'world',
+    config: true,
+    type: String,
+    name: 'PF2E_HAZARDER.Settings.TurnCard.Name',
+    hint: 'PF2E_HAZARDER.Settings.TurnCard.Hint',
+    choices: {
+      full: 'PF2E_HAZARDER.Settings.TurnCard.Full',
+      short: 'PF2E_HAZARDER.Settings.TurnCard.Short',
+      off: 'PF2E_HAZARDER.Settings.TurnCard.Off',
+    },
+    default: 'full',
+  });
   game.settings.register(MODULE_ID, 'publicFlavorCard', {
     ...common,
     name: 'PF2E_HAZARDER.Settings.PublicFlavorCard.Name',

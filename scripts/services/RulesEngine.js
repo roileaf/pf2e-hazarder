@@ -95,6 +95,8 @@ export function createInitialState(plan) {
     // Written out, not left absent: saving state merges into the token flag, so a reset must
     // overwrite the old value.
     triggerPosted: false,
+    // Whether the GM shows players the disable tracker; null leaves it to the setting.
+    trackerShown: null,
   };
 }
 

@@ -5,6 +5,9 @@
     <span class="hz-badge">{{statusLabel}}</span>
     {{#if isGM}}<button type="button" class="hz-icon-btn hz-header-btn hz-gm" data-hz-action="hazard-sheet" data-tooltip="{{localize 'PF2E_HAZARDER.Turn.OpenSheet'}}" aria-label="{{localize 'PF2E_HAZARDER.Turn.OpenSheet'}}"><i class="fa-solid fa-circle-info"></i></button>{{/if}}
   </header>
+  {{#if isGM}}{{#unless shown}}
+    <div class="hz-gm hz-unseen"><span><i class="fa-solid fa-eye-slash"></i> {{localize "PF2E_HAZARDER.Tracker.Unseen"}}</span><button type="button" class="hz-chip" data-hz-action="show-players"><i class="fa-solid fa-eye"></i> {{localize "PF2E_HAZARDER.Tracker.ShowPlayers"}}</button></div>
+  {{/unless}}{{/if}}
   {{#if actions}}
     <div class="hz-pool" data-tooltip="{{actions.remaining}} / {{actions.total}}">
       {{#each actions.pips}}<span class="hz-action-pip action-glyph {{#if spent}}lost{{/if}}">1</span>{{/each}}
@@ -61,6 +64,7 @@
   {{#if infoHtml}}{{{infoHtml}}}{{/if}}
   {{#if isGM}}
     <footer class="hz-gm">
+      {{#if shown}}<button type="button" class="hz-icon-btn hz-hide" data-hz-action="hide-players" data-tooltip="{{localize 'PF2E_HAZARDER.Tracker.HidePlayers'}}" aria-label="{{localize 'PF2E_HAZARDER.Tracker.HidePlayers'}}"><i class="fa-solid fa-eye-slash"></i></button>{{/if}}
       {{#if solo}}<button type="button" class="hz-icon-btn hz-destroy" data-hz-action="toggle-disabled" data-instance-key="{{solo.key}}" data-tooltip="{{#if solo.disabled}}{{localize 'PF2E_HAZARDER.Tracker.Restore'}}{{else}}{{localize 'PF2E_HAZARDER.Tracker.MarkDestroyed'}}{{/if}}" aria-label="{{#if solo.disabled}}{{localize 'PF2E_HAZARDER.Tracker.Restore'}}{{else}}{{localize 'PF2E_HAZARDER.Tracker.MarkDestroyed'}}{{/if}}"><i class="fa-solid {{#if solo.disabled}}fa-rotate-left{{else}}fa-hammer{{/if}}"></i></button>{{/if}}
       <button type="button" class="hz-icon-btn" data-hz-action="undo" data-tooltip="{{localize 'PF2E_HAZARDER.Tracker.Undo'}}" aria-label="{{localize 'PF2E_HAZARDER.Tracker.Undo'}}"><i class="fa-solid fa-rotate-left"></i></button>
       <button type="button" class="hz-icon-btn" data-hz-action="reset" data-tooltip="{{localize 'PF2E_HAZARDER.Tracker.Reset'}}" aria-label="{{localize 'PF2E_HAZARDER.Tracker.Reset'}}"><i class="fa-solid fa-arrows-rotate"></i></button>

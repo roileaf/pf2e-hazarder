@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Players no longer see how to disable a hazard until you show them.** The disable tracker now goes to the GM alone, with a button to show it to players and another to hide it again. Resetting the hazard hides it too. The new setting **Disable tracker** can bring back the old way, or post it only when you ask for it. Until it is shown, other modules don't offer players the hazard's checks either.
+- **A smaller turn card, or none.** The new setting **Hazard turn card** has a short card with just the actions and Strikes, and an off switch. Without the card, actions are still counted in the combat tracker, and end-of-turn abilities are still posted.
+
 ## 1.1.0
 
 - **A window to choose who a Strike targets:** creatures are shown with their picture, name and distance instead of in a dropdown. One click targets the creature and rolls the Strike, and pointing at a tile lights up its token. Creatures already attacked this turn are ticked, and a distance beyond the Strike's reach or range is red.

@@ -1,6 +1,7 @@
 import { MODULE_ID, OUTCOME_TO_DEGREE, RANKS, STATUS } from '../constants.js';
 import { getSystemFlags } from '../systemCompat.js';
 import * as Engine from './RulesEngine.js';
+import { postedByHand } from './cardModes.js';
 import { hpStage, stageWorsened } from './hpStage.js';
 import { extractCheck, matchCheck } from './RollMatcher.js';
 import { skillLabel } from '../ui/trackerView.js';
@@ -196,12 +197,14 @@ export class HazardRunner {
     }
   }
 
-  async startHazard(tokenDoc, { tracker = true } = {}) {
+  /** `byHand`: the GM asked for the tracker, so it is posted whatever the setting. */
+  async startHazard(tokenDoc, { tracker = true, byHand = false } = {}) {
     return this.#enqueue(tokenDoc, async () => {
       const { plan } = this.store.getOrDraftPlan(tokenDoc.actor);
-      const state = Engine.activate(this.store.getOrCreateState(tokenDoc, plan));
+      const before = this.store.getOrCreateState(tokenDoc, plan);
+      const state = Engine.activate(byHand ? postedByHand(before) : before);
       await this.store.setState(tokenDoc, state);
-      if (tracker) await this.ui.upsertTracker(tokenDoc);
+      if (tracker) await this.ui.upsertTracker(tokenDoc, { byHand });
       return state;
     });
   }
@@ -274,9 +277,22 @@ export class HazardRunner {
   async showTracker(tokenDoc) {
     return this.#enqueue(tokenDoc, async () => {
       const { plan } = this.store.getOrDraftPlan(tokenDoc.actor);
-      await this.store.setState(tokenDoc, this.store.getOrCreateState(tokenDoc, plan));
+      await this.store.setState(
+        tokenDoc,
+        postedByHand(this.store.getOrCreateState(tokenDoc, plan)),
+      );
       // Asked for by hand: one already in chat is brought down to where the GM is looking.
-      await this.ui.upsertTracker(tokenDoc, { bump: true });
+      await this.ui.upsertTracker(tokenDoc, { bump: true, byHand: true });
+    });
+  }
+
+  /** Show players this hazard's disable tracker, or take it from them. A reset hides it again. */
+  async setTrackerShown(tokenDoc, shown) {
+    return this.#enqueue(tokenDoc, async () => {
+      const { plan } = this.store.getOrDraftPlan(tokenDoc.actor);
+      const state = this.store.getOrCreateState(tokenDoc, plan);
+      await this.store.setState(tokenDoc, { ...state, trackerShown: !!shown });
+      await this.ui.upsertTracker(tokenDoc, { byHand: true });
     });
   }
 

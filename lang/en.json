@@ -1,6 +1,20 @@
 {
   "PF2E_HAZARDER": {
     "Settings": {
+      "TrackerCard": {
+        "Name": "Disable tracker",
+        "Hint": "The card that lists the ways to disable a hazard. Until shown: only the GM sees it, and a button on it shows it to players once they know how to disable the hazard. Only when I post it: nothing is posted until you click the tools button on the hazard's token or turn card, and then players see it too.",
+        "Gm": "Keep it to the GM until shown",
+        "Players": "Show players right away",
+        "Manual": "Only when I post it"
+      },
+      "TurnCard": {
+        "Name": "Hazard turn card",
+        "Hint": "The card the GM gets on the hazard's turn. Short: its actions and Strikes, without the stats, the routine's text, passive abilities and reactions. Off: no card; actions are still counted in the combat tracker, and end-of-turn abilities still work.",
+        "Full": "Full",
+        "Short": "Short",
+        "Off": "Off"
+      },
       "PublicFlavorCard": {
         "Name": "Public hazard turn card",
         "Hint": "Also post a short public card when a hazard takes its turn."
@@ -58,7 +72,10 @@
       "MarkDestroyed": "Mark as destroyed or disabled",
       "Restore": "Restore (not disabled)",
       "SoFar": "{have} successes so far, any combination",
-      "GroupSoFar": "{have} successes so far between {skills}"
+      "GroupSoFar": "{have} successes so far between {skills}",
+      "Unseen": "GM only",
+      "ShowPlayers": "Show to players",
+      "HidePlayers": "Hide from players"
     },
     "Turn": {
       "Title": "{name}'s turn",

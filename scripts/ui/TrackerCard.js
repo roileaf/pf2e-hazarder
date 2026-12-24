@@ -1,5 +1,6 @@
 import { MODULE_ID, RANKS } from '../constants.js';
 import { enforceRanks } from '../services/HazardRunner.js';
+import { trackerMode, trackerShown } from '../services/cardModes.js';
 import { buildTag } from '../services/RollMatcher.js';
 import {
   getOrCreateState,
@@ -18,6 +19,7 @@ export async function renderTrackerContent(tokenDoc) {
   const view = buildTrackerView({ name: tokenDoc.name, plan, state, isGM: game.user.isGM });
   return foundry.applications.handlebars.renderTemplate(TEMPLATE, {
     ...view,
+    shown: trackerShown(state),
     tokenUuid: tokenDoc.uuid,
     // GM-only block (stripped for players on render), re-rendered when the hazard's HP changes.
     infoHtml: await renderHazardInfo(tokenDoc.actor, { liveHp: true }),
@@ -36,18 +38,26 @@ export async function refreshTracker(tokenDoc) {
  * Show the hazard's current progress on its tracker, posting one if it has none. With `bump`, a
  * tracker that is no longer the last message is replaced by a fresh one at the bottom of the log
  * rather than updated where it sits, out of sight.
+ *
+ * Only the GM gets it until it is shown to players. When that changes it is posted afresh, so it
+ * turns up at the bottom of the players' chat. With the setting on 'manual' none is posted unless
+ * the GM asked for it (`byHand`).
  */
-export async function upsertTracker(tokenDoc, { bump = false } = {}) {
-  const content = await renderTrackerContent(tokenDoc);
+export async function upsertTracker(tokenDoc, { bump = false, byHand = false } = {}) {
   const existing = game.messages.get(getTrackerMessageId(tokenDoc) ?? '');
+  if (!existing && !byHand && trackerMode() === 'manual') return null;
+  const content = await renderTrackerContent(tokenDoc);
+  const shown = trackerShown(getOrCreateState(tokenDoc, getOrDraftPlan(tokenDoc.actor).plan));
   const buried = bump && existing && game.messages.contents.at(-1)?.id !== existing.id;
-  if (existing && !buried) {
+  const reaches = !existing?.whisper?.length;
+  if (existing && !buried && reaches === shown) {
     await existing.update({ content });
     return existing;
   }
-  if (buried) await existing.delete();
+  if (existing) await existing.delete();
   const msg = await ChatMessage.create({
     content,
+    whisper: shown ? [] : game.users.filter((u) => u.isGM).map((u) => u.id),
     speaker: ChatMessage.getSpeaker({ token: tokenDoc }),
     flags: { [MODULE_ID]: { kind: 'tracker', tokenUuid: tokenDoc.uuid } },
   });

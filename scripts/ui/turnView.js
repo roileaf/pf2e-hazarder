@@ -16,6 +16,7 @@ function saveLabel(statistic) {
   return key ? game.i18n.localize(key) : humanise(statistic);
 }
 
+/** `short`: the actions and Strikes alone, without the text and what is only there to read. */
 export function buildTurnView({
   name,
   plan,
@@ -25,6 +26,7 @@ export function buildTurnView({
   traits = [],
   saves = [],
   round = null,
+  short = false,
   items,
 }) {
   const total = plan.actionsPerTurn ?? 0;
@@ -50,9 +52,10 @@ export function buildTurnView({
     disabledNote: disabled
       ? game.i18n.format('PF2E_HAZARDER.Turn.DisabledNote', { count: disabled })
       : null,
-    traits: traits.map((slug) => ({ slug, label: traitLabel(slug) })),
+    short,
+    traits: (short ? [] : traits).map((slug) => ({ slug, label: traitLabel(slug) })),
     routineHtml,
-    outcomesHtml,
+    outcomesHtml: short ? null : outcomesHtml,
     saves: saves.map((s) => ({
       raw: s.raw,
       label: saveLabel(s.statistic),
@@ -69,7 +72,7 @@ export function buildTurnView({
       })),
     routineEmpty,
     items: routine
-      .filter((i) => !i.strike)
+      .filter((i) => !i.strike && !(short && (i.passive || i.reaction)))
       .map((i) => ({
         id: i.id,
         name: i.name,
@@ -82,7 +85,7 @@ export function buildTurnView({
         actionCost: /^[1-3]$/.test(String(i.cost ?? '')) ? Number(i.cost) : 0,
         descriptionHtml: i.descriptionHtml ?? null,
         // With no routine text, the actions are the routine: show them expanded.
-        open: routineEmpty,
+        open: routineEmpty && !short,
         saves: (i.saves ?? []).map((sv, index) => ({
           index,
           label: saveLabel(sv.statistic),

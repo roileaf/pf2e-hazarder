@@ -289,7 +289,7 @@ test('startHazard can prepare state without posting the tracker', async () => {
   expect(tokenDoc.state.status).toBe('active');
   expect(ui.upsertTracker).not.toHaveBeenCalled();
   await runner.startHazard(tokenDoc);
-  expect(ui.upsertTracker).toHaveBeenCalledWith(tokenDoc);
+  expect(ui.upsertTracker).toHaveBeenCalledWith(tokenDoc, { byHand: false });
 });
 
 test('overridePip in any-combination mode fills the shared pool across options', async () => {
@@ -466,7 +466,7 @@ describe('running a hazard by hand', () => {
     tokenDoc.state = createInitialState(plan);
     await runner.showTracker(tokenDoc);
     expect(tokenDoc.state.status).toBe('armed');
-    expect(ui.upsertTracker).toHaveBeenCalledWith(tokenDoc, { bump: true });
+    expect(ui.upsertTracker).toHaveBeenCalledWith(tokenDoc, { bump: true, byHand: true });
   });
 
   test('trigger sets it off and posts the reaction without asking, even when set to "never"', async () => {

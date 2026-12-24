@@ -1,6 +1,7 @@
 import { MODULE_ID, OUTCOME_TO_DEGREE, STATUS } from '../constants.js';
 import { extractCheck, matchCheck } from '../services/RollMatcher.js';
 import { CHECK_TYPES, rankFromMessage } from '../services/HazardRunner.js';
+import { trackerMode } from '../services/cardModes.js';
 import { REACTION_OPTION } from '../services/actionSpend.js';
 import { attackedTokenIds } from '../services/turnLog.js';
 import { getSystemFlags } from '../systemCompat.js';
@@ -211,8 +212,13 @@ async function onCardClick(runner, event) {
     return;
   }
   if (action === 'tracker') {
-    await repostTracker(runner, tokenDoc);
+    await repostTracker(runner, tokenDoc, { byHand: true });
     // The log may be scrolled up: go to where the tracker now is.
+    ui.chat?.scrollBottom?.();
+    return;
+  }
+  if (action === 'show-players' || action === 'hide-players') {
+    await runner.setTrackerShown(tokenDoc, action === 'show-players');
     ui.chat?.scrollBottom?.();
     return;
   }
@@ -236,14 +242,15 @@ async function onCardClick(runner, event) {
 }
 
 /** Move a hazard's disable tracker to the bottom of the chat log. */
-async function repostTracker(runner, tokenDoc) {
+async function repostTracker(runner, tokenDoc, { byHand = false } = {}) {
   await game.messages.get(getTrackerMessageId(tokenDoc) ?? '')?.delete();
-  return runner.startHazard(tokenDoc);
+  return runner.startHazard(tokenDoc, { byHand });
 }
 
 /**
  * PCs disable hazards on their own turns: keep each live hazard's tracker within reach.
- * Hazards that predate the module (no state yet) get their first tracker here too.
+ * Hazards that predate the module (no state yet) get their first tracker here too. When the GM
+ * posts trackers by hand, one that is in chat stays where it is.
  */
 async function bumpTrackers(runner, combat) {
   const messageIds = game.messages.contents.map((m) => m.id);
@@ -252,6 +259,7 @@ async function bumpTrackers(runner, combat) {
     if (c.actor?.type !== 'hazard' || !token) continue;
     const state = getState(token);
     const trackerId = game.messages.get(getTrackerMessageId(token) ?? '')?.id ?? null;
+    if (state && trackerMode() === 'manual') continue;
     if (!state || trackerNeedsBump({ messageIds, trackerId, status: state.status })) {
       if (state?.status === STATUS.DISABLED) continue;
       await repostTracker(runner, token);
@@ -319,14 +327,14 @@ export function registerHooks(runner) {
   const decorate = (root) => {
     // The GM's to know: players get no action count beside the hazard's name either.
     const pool = game.user.isGM ? currentHazardPool() : null;
-    const message = pool?.messageId ? game.messages.get(pool.messageId) : null;
+    const record = pool?.record;
     const onSpend =
-      game.user.isGM && message
+      game.user.isGM && record
         ? (index) =>
-            message.setFlag(
+            record.setFlag(
               MODULE_ID,
               'spent',
-              nextSpent(message.getFlag(MODULE_ID, 'spent') ?? 0, index),
+              nextSpent(record.getFlag(MODULE_ID, 'spent') ?? 0, index),
             )
         : null;
     decorateCombatTracker(root, pool, onSpend);
@@ -356,7 +364,7 @@ export function registerHooks(runner) {
   const redrawTurnCard = foundry.utils.debounce(() => {
     const token = game.combat?.started ? game.combat.combatant?.token : null;
     const card = token?.actor?.type === 'hazard' ? currentTurnCard(token) : null;
-    if (card) ui.chat?.updateMessage?.(card);
+    if (card?.id) ui.chat?.updateMessage?.(card);
   }, 100);
   Hooks.on('createChatMessage', (message) => {
     if (game.user.isGM && message.flags?.[MODULE_ID]?.kind !== 'turn') redrawTurnCard();
