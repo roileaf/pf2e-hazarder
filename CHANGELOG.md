@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- **Skill names stay whole on the disable tracker:** the proficiency rank moved under the skill's name, so a check with an action symbol, a rank and a DC no longer breaks "Thievery" in two.
+
 ## 1.0.0
 
 - **Actions per attempt:** a disable option that takes more than one action ("(two actions)" in the disable text) says so on the tracker. The plan reads it from the text, and you can change it in the plan window.

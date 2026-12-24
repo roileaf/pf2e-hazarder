@@ -246,8 +246,11 @@
   flex-direction: column;
 }
 
+/* Chat breaks words anywhere: a skill's name stays whole, the badges beside it keep their size. */
 .hazarder-card .hz-skill {
   font-weight: 700;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .hazarder-card .hz-extra {
