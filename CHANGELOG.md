@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
 
 - **The disable tracker no longer keeps coming back.** While only the GM sees it, it stays where it was posted; the wrench on the turn card brings it down. Once players are shown it, it moves down at most once a round, right after the hazard's turn.
 - **Cards without defenses.** Turn off the new setting **Show defenses on cards** to leave AC, saves, Hardness, HP and details off the disable tracker and the turn card.
