@@ -1,6 +1,7 @@
 import { RANKS } from '../constants.js';
 import {
   actionsRemaining,
+  disableActions,
   instanceKey,
   optionCap,
   poolOf,
@@ -91,6 +92,7 @@ export function buildTrackerView({ name, plan, state, isGM }) {
               : (d.successesNeeded ?? 1);
           const heads = grouped && c.disables.find((m) => m.group === d.group).id === d.id;
           const shownSkill = skillLabel(d.skill);
+          const actions = disableActions(d);
           return {
             disableId: d.id,
             label: d.label,
@@ -103,6 +105,12 @@ export function buildTrackerView({ name, plan, state, isGM }) {
             rankText: d.minRank
               ? game.i18n.localize(`PF2E_HAZARDER.Rank.${RANKS[d.minRank]}`)
               : null,
+            actions,
+            // A one-action attempt is the default and gets no badge.
+            actionsText:
+              actions > 1
+                ? game.i18n.format('PF2E_HAZARDER.Tracker.ActionsPerAttempt', { count: actions })
+                : null,
             grouped,
             groupHead: heads ? groupHead(c, d, inst.progress) : null,
             have,

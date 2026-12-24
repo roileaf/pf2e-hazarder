@@ -8,6 +8,12 @@ const findComponent = (plan, componentId) => plan.components.find((c) => c.id ==
 const findDisable = (plan, componentId, disableId) =>
   findComponent(plan, componentId)?.disables.find((d) => d.id === disableId);
 
+/** Actions one attempt at `disable` takes; plans saved before the field existed mean 1. */
+export const disableActions = (disable) => {
+  const n = Number(disable?.actions);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+};
+
 /** Successes needed in "any combination" mode, or null when each option counts on its own. */
 export const sharedNeed = (component) => {
   const n = component?.sharedSuccesses;

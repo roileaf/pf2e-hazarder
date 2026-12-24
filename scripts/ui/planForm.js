@@ -1,4 +1,5 @@
 import { RANKS } from '../constants.js';
+import { disableActions } from '../services/RulesEngine.js';
 
 const int = (v) => {
   const n = Number.parseInt(v, 10);
@@ -113,6 +114,13 @@ function parseRank(value, prev) {
   return n != null && n >= 1 ? Math.min(RANKS.length - 1, n) : null;
 }
 
+// Actions per attempt: blank or < 1 means 1; a missing field keeps the saved value (or 1).
+function parseActions(value, prev) {
+  if (value === undefined) return disableActions({ actions: prev });
+  const n = int(value);
+  return n != null && n >= 1 ? n : 1;
+}
+
 export const GROUP_IDS = ['A', 'B', 'C', 'D'];
 
 // Options with the same letter earn their successes together; blank = on its own.
@@ -170,6 +178,7 @@ export function formToPlan(data, basePlan, { keepBlank = false } = {}) {
           successesNeeded: Math.max(1, int(d.successesNeeded) ?? 1),
           group: parseGroup(d.group, prevDisables.get(did)?.group),
           minRank: parseRank(d.minRank, prevDisables.get(did)?.minRank),
+          actions: parseActions(d.actions, prevDisables.get(did)?.actions),
         };
       });
     // While editing, a lone letter is a group still being built; settle it on save.

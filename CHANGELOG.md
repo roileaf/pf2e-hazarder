@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- **Actions per attempt:** a disable option that takes more than one action ("(two actions)" in the disable text) says so on the tracker. The plan reads it from the text, and you can change it in the plan window.
+- **For other modules:** the API gained `peek(tokenDoc)` (a hazard's options before anyone has started it), `pool(tokenDoc)` (its actions this turn) and `spend(tokenDoc, actions)`. Each disable option also has its `actions`. PF2e Docker 1.14.0 uses them to show a selected hazard on the GM's dock.
+
 ## 0.1.10 (prerelease)
 
 - **Aim a hazard's Strike:** a Strike button on the turn card (or the reaction's Strike card) first asks who it is aimed at, listing creatures the hazard has not attacked this turn first. A target you picked by hand is kept and nothing is asked.

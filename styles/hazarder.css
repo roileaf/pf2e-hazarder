@@ -273,6 +273,13 @@
   border-left-color: var(--hz-disabled);
 }
 
+/* Actions one attempt takes (shown when more than 1) */
+.hazarder-card .hz-actions {
+  flex: 0 0 auto;
+  line-height: 1;
+  opacity: 0.85;
+}
+
 /* Minimum proficiency rank badge */
 .hazarder-card .hz-rank {
   flex: 0 0 auto;
@@ -789,7 +796,7 @@ button.hazarder-card:disabled {
 .hazarder-plan .hz-grid-head,
 .hazarder-plan .hz-grid-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) 64px minmax(0, 1.6fr) 84px 48px 48px 28px;
+  grid-template-columns: minmax(0, 1.4fr) 64px minmax(0, 1.6fr) 84px 48px 48px 48px 28px;
   gap: 4px;
   align-items: center;
 }

@@ -9,6 +9,7 @@ import {
 } from './ui/TrackerCard.js';
 import { confirmHpDisable, offerTriggerReaction, showTriggered } from './ui/TriggeredPrompt.js';
 import { PlanPanel } from './ui/PlanPanel.js';
+import { hazardPool, spendActions } from './ui/TurnCard.js';
 
 export function createRunner() {
   return new HazardRunner({
@@ -43,6 +44,10 @@ const showDC = () => game.user.isGM || game.pf2e?.settings?.metagame?.dcs !== fa
  *   disable options; see `hazardSnapshot`. State lives on the token (`flags.pf2e-hazarder.state`),
  *   so an `updateToken` hook with that flag changed means "ask again".
  * - `hazard(tokenDoc)` — the same for one token, or null when it is not a tracked hazard.
+ * - `peek(tokenDoc)` — the same for any hazard token, also one nobody has touched yet, with `started`
+ *   (whether its state is stored). Nothing is saved or posted.
+ * - `pool(tokenDoc)` — for the GM, on that hazard's turn: `{ total, spent, left, canSpend }`, else null.
+ * - `spend(tokenDoc, actions)` — spend that many of its actions by hand; negative gives them back.
  * - `canAttempt(actor, option)` — `{ ok, reason, rank }` for one of those options.
  * - `rollDisable({ tokenUuid, instanceKey, disableId, actor, rollParams })` — roll it; the result is
  *   applied to the hazard by the active GM's client.
@@ -60,6 +65,15 @@ export function buildApi(runner) {
       const { plan } = store.getOrDraftPlan(tokenDoc.actor);
       return snapshot({ tokenDoc, plan, state: store.getOrCreateState(tokenDoc, plan) });
     },
+    peek: (tokenDoc) => {
+      if (tokenDoc?.actor?.type !== 'hazard') return null;
+      const { plan } = store.getOrDraftPlan(tokenDoc.actor);
+      const state = store.getOrCreateState(tokenDoc, plan);
+      return { ...snapshot({ tokenDoc, plan, state }), started: !!store.getState(tokenDoc) };
+    },
+    pool: (tokenDoc) => (game.user.isGM ? hazardPool(tokenDoc) : null),
+    spend: async (tokenDoc, actions = 1) =>
+      game.user.isGM ? spendActions(tokenDoc, actions) : false,
     canAttempt: (actor, option) => {
       const { ok, reason, rank } = disableEligibility(actor, option);
       return { ok, reason, rank };

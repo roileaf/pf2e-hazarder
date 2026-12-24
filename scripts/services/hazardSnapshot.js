@@ -1,5 +1,5 @@
 import { STATUS } from '../constants.js';
-import { instanceKey, optionCap, poolOf } from './RulesEngine.js';
+import { disableActions, instanceKey, optionCap, poolOf } from './RulesEngine.js';
 
 /**
  * A hazard token as other modules see it: its status and every disable option still open, one
@@ -22,6 +22,8 @@ export function hazardSnapshot({ tokenDoc, plan, state, showDC = true }) {
           label: disable.label ?? disable.skill,
           dc: showDC ? (disable.dc ?? null) : null,
           minRank: disable.minRank ?? null,
+          // Actions one attempt takes (1 for plans saved before the field existed).
+          actions: disableActions(disable),
           traits: [...(disable.traits ?? [])],
           have,
           // Successes this option can still add before it (or the pool it shares) is complete.

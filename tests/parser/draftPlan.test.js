@@ -485,3 +485,119 @@ describe('actions per turn, less common wordings', () => {
     ['<p>On its turn, each shadow tendril uses 1 action to make a lash Strike.</p>', null],
   ])('%s', (routine, n) => expect(apt(routine)).toBe(n));
 });
+
+describe('actions per disable attempt', () => {
+  const actionsOf = (disable) =>
+    draftPlan(hazard({ routine: '(1 action)', disable })).plan.components[0].disables.map(
+      (d) => d.actions,
+    );
+
+  test('defaults to one action', () => {
+    expect(actionsOf('@Check[thievery|dc:20] (trained) to cut the wire')).toEqual([1]);
+  });
+
+  test('"(two actions)" after a check, alternatives joined by "or" share it', () => {
+    // Storehouse Fire: roll the barrel outside, or smother one burning area.
+    expect(
+      actionsOf(
+        '<p>@Check[athletics|dc:17] (two actions) to roll the lamp-oil barrel outside, which prevents the explosion, or @Check[survival|dc:17] or @Check[athletics|dc:17] (two actions) to smother one burning area with a tarp or sacks.</p>',
+      ),
+    ).toEqual([2, 2, 2]);
+  });
+
+  test('a cost written for one option stays on it', () => {
+    expect(
+      actionsOf(
+        '<p>@Check[religion|dc:27] (expert) to break the curse (2 actions), or @Check[performance|dc:22] (expert) to perform an opposing composition</p>',
+      ),
+    ).toEqual([2, 1]);
+  });
+
+  test('"(3 actions)", "(with 2 actions)", "(one action)" and "per bush" wordings', () => {
+    expect(actionsOf('@Check[religion|dc:24] (expert) to exorcise (3 actions)')).toEqual([3]);
+    expect(actionsOf('@Check[religion|dc:24] (expert) to exorcise (with 2 actions)')).toEqual([2]);
+    expect(
+      actionsOf(
+        '@Check[thievery|dc:15] (trained) to push, @Check[crafting|dc:16] (one action) to neutralize',
+      ),
+    ).toEqual([1, 1]);
+    expect(
+      actionsOf(
+        '@Check[crafting|dc:20] or @Check[thievery|dc:20] (trained) on each bush (2 actions per bush).',
+      ),
+    ).toEqual([2, 2]);
+  });
+
+  test('the cost sits before the rank and the rank is still read', () => {
+    const { plan } = draftPlan(
+      hazard({
+        disable:
+          '@Check[arcana|dc:20] or @Check[occultism|dc:20] (2 actions) (trained) to weaken the rift',
+      }),
+    );
+    expect(plan.components[0].disables.map((d) => [d.actions, d.minRank])).toEqual([
+      [2, 1],
+      [2, 1],
+    ]);
+  });
+
+  test('"as a 2-action activity"', () => {
+    expect(
+      actionsOf(
+        '@Check[athletics|dc:17] (trained) to climb, or @Check[crafting|dc:25] (expert) as a 2-action activity to concoct an antacid',
+      ),
+    ).toEqual([1, 2]);
+  });
+
+  test('an action glyph right before a check, shared with the alternative after it', () => {
+    expect(
+      actionsOf(
+        '<p><span class="action-glyph">2</span> @Check[crafting|dc:15] or <span class="action-glyph">2</span> @Check[thievery|dc:18] to create a plank</p>',
+      ),
+    ).toEqual([2, 2]);
+    expect(
+      actionsOf(
+        '<p><span class="action-glyph">1</span> @Check[crafting|dc:25] or @Check[thievery|dc:25] (expert) to rig a dummy, or</p><p><span class="action-glyph">3</span> @Check[nature|dc:23] (trained) to befuddle</p>',
+      ),
+    ).toEqual([1, 1, 3]);
+  });
+
+  test('a sentence for every attempt', () => {
+    for (const sentence of [
+      'Each attempt takes 2 actions.',
+      'All attempts take 2 actions.',
+      'Each check requires two actions, which have the verbal trait.',
+      'Each check to disable the hazard is a two-action activity; two total successes are required.',
+      'Attempting the check takes two actions.',
+      'Disabling a pillar requires two actions.',
+      'Two successful checks are required, and each attempt takes two actions.',
+      'Each Crafting or Thievery check to disable a tier is a 2-action activity.',
+    ]) {
+      expect(
+        actionsOf(
+          `<p>@Check[religion|dc:20] or @Check[diplomacy|dc:20] to calm the spirit. ${sentence}</p>`,
+        ),
+      ).toEqual([2, 2]);
+    }
+  });
+
+  test("an option's own cost beats the sentence for every attempt", () => {
+    expect(
+      actionsOf(
+        '<p>@Check[thievery|dc:20] (one action) to jam it, or @Check[arcana|dc:20] to unravel it. Each attempt takes 2 actions.</p>',
+      ),
+    ).toEqual([1, 2]);
+  });
+
+  test('actions the hazard loses are not an attempt cost', () => {
+    expect(
+      actionsOf(
+        '<p>@Check[thievery|dc:20] to snap a branch. Each successful check removes one action from the haunt. Grappling a tier requires 2 actions.</p>',
+      ),
+    ).toEqual([1]);
+  });
+
+  test('plain disable text without inline checks', () => {
+    expect(actionsOf('Survival (trained) or Thievery (expert) DC 20 (2 actions)')).toEqual([2, 2]);
+  });
+});

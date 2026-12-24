@@ -242,3 +242,12 @@ test('the "destroyed" toggle: footer for a single thing, per part otherwise', ()
     [true, true],
   ]);
 });
+
+test('options taking more than one action get an actions badge', () => {
+  const p = structuredClone(plan);
+  p.components[0].disables.push({ id: 'd2', skill: 'athletics', dc: 17, actions: 2 });
+  const v = buildTrackerView({ name: 'W', plan: p, state: createInitialState(p), isGM: false });
+  const [one, two] = v.components[0].instances[0].options;
+  expect(one).toMatchObject({ actions: 1, actionsText: null });
+  expect(two).toMatchObject({ actions: 2, actionsText: 'PF2E_HAZARDER.Tracker.ActionsPerAttempt' });
+});

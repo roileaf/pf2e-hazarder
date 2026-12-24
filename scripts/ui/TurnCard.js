@@ -329,3 +329,35 @@ export function currentHazardPool() {
   const spent = card?.getFlag(MODULE_ID, 'spent') ?? 0;
   return { combatantId: combatant.id, remaining, spent, messageId: card?.id ?? null };
 }
+
+/** The action pool of the turn this hazard is taking right now, or null when it isn't its turn. */
+export function hazardPool(tokenDoc) {
+  const pool = currentHazardPool();
+  if (!pool || game.combat.combatant.token.uuid !== tokenDoc?.uuid) return null;
+  // Parts disabled mid-turn can leave fewer actions than were already spent.
+  const spent = Math.min(pool.spent, pool.remaining);
+  return {
+    total: pool.remaining,
+    spent,
+    left: pool.remaining - spent,
+    // The count is kept on the turn card: without one there is nowhere to write it.
+    canSpend: !!pool.messageId,
+  };
+}
+
+/**
+ * Spend `actions` of this hazard's turn by hand, or give them back when negative. In line with the
+ * messages being counted, so neither overwrites the other. Resolves to whether the count changed.
+ */
+export function spendActions(tokenDoc, actions = 1) {
+  const run = spendQueue.then(async () => {
+    const pool = hazardPool(tokenDoc);
+    if (!pool?.canSpend || !Number.isInteger(actions)) return false;
+    const next = Math.max(0, Math.min(pool.total, pool.spent + actions));
+    if (next === pool.spent) return false;
+    await currentTurnCard(tokenDoc).setFlag(MODULE_ID, 'spent', next);
+    return true;
+  });
+  spendQueue = run.catch(() => {});
+  return run;
+}

@@ -78,6 +78,56 @@ function ranksFor(rawDisable, checks) {
   return ranks.map((r) => r || null);
 }
 
+// Actions one disable attempt takes. Per option: "(two actions)", "(with 2 actions)", "(2 actions
+// per bush)" or "as a 2-action activity" after the check (shared back across alternatives joined
+// only by connectors, like ranks), or an action glyph right before it (shared forward). Failing
+// that, a sentence for every option: "Each attempt takes 2 actions", "All attempts take 2 actions",
+// "Attempting the check takes two actions", "Each check … is a two-action activity".
+const COST_AFTER_RES = [
+  /\(\s*(?:with\s+)?([1-3]|one|two|three)[\s-]+actions?\b[^)]*\)/i,
+  /\bas\s+an?\s+([1-3]|one|two|three)[\s-]+action\s+activity\b/i,
+];
+const GLYPH_BEFORE_RE =
+  /<span class="(?:action-glyph|pf2-icon)">\s*([adt123])\s*<\/span>\s*(?:<[^>]+>\s*)*$/i;
+const COST_ALL_RES = [
+  /\b(?:(?:each|every|all)\s+(?:[\w-]+\s+){0,3}?)?(?:attempts?|checks?)\b[^.;]{0,60}?\b(?:requires?|takes?|is|are)\s+(?:an?\s+)?([1-3]|one|two|three)[\s-]+actions?\b/i,
+  /\b(?:attempting|disabling)\b[^.;]{0,40}?\b(?:requires?|takes?)\s+([1-3]|one|two|three)[\s-]+actions?\b/i,
+];
+function costAfter(tail) {
+  for (const re of COST_AFTER_RES) {
+    const m = re.exec(tail);
+    if (m) return toNum(m[1]);
+  }
+  return null;
+}
+function costForAll(text) {
+  for (const sentence of text.split(/(?<=[.;])\s+/)) {
+    for (const re of COST_ALL_RES) {
+      const m = re.exec(sentence);
+      if (m) return toNum(m[1]);
+    }
+  }
+  return null;
+}
+function actionsFor(rawDisable, text, checks, joined, { inline }) {
+  const after = checks.map((c, i) =>
+    costAfter(stripHtml(text.slice(c.end, checks[i + 1]?.index ?? text.length))),
+  );
+  for (let i = checks.length - 2; i >= 0; i--) {
+    if (after[i] == null && joined(i)) after[i] = after[i + 1];
+  }
+  const glyph = checks.map((c) => {
+    if (!inline) return null;
+    const m = GLYPH_BEFORE_RE.exec(rawDisable.slice(0, c.index));
+    return m ? GLYPH_ACTIONS[m[1].toLowerCase()] : null;
+  });
+  for (let i = 1; i < checks.length; i++) {
+    if (glyph[i] == null && joined(i - 1)) glyph[i] = glyph[i - 1];
+  }
+  const all = costForAll(stripHtml(rawDisable));
+  return checks.map((_, i) => after[i] ?? glyph[i] ?? all ?? 1);
+}
+
 // Alternatives joined only by connectors share the multiplier written after the last one.
 // A count written right after its own check is explicit; a shared one is inferred (a guess).
 function successesFor(rawDisable, checks) {
@@ -288,9 +338,11 @@ export function draftPlan(source) {
 
     let disableText = flatten(rawDisable);
     let checks = parseInlineChecks(rawDisable).filter((c) => isDisableOption(disableText, c));
+    let inline = true;
     if (!checks.length) {
       disableText = stripHtml(rawDisable);
       checks = parsePlainChecks(disableText);
+      inline = false;
     }
     const joined = (i) => isConnectorOnly(disableText.slice(checks[i].end, checks[i + 1].index));
     // "@Check[arcana] or @Check[occultism|dc:17]": the alternative carries the DC.
@@ -303,6 +355,7 @@ export function draftPlan(source) {
 
     const successes = successesFor(disableText, checks);
     const ranks = ranksFor(disableText, checks);
+    const actions = actionsFor(rawDisable, disableText, checks, joined, { inline });
     const counts = successes.counts;
     const requirements = successRequirements(disableText, checks, joined);
     // "@Check[a] or @Check[b] twice", or one check naming several skills "three times": the
@@ -352,6 +405,7 @@ export function draftPlan(source) {
         successesNeeded: counts[i],
         group: groups[i],
         minRank: ranks[i],
+        actions: actions[i],
       });
     });
     if (!checks.length) warnings.push('no-disables');

@@ -111,6 +111,7 @@ export class PlanPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       successesNeeded: 1,
       group: null,
       minRank: null,
+      actions: 1,
     });
     this.render();
   }

@@ -64,6 +64,7 @@
             <span>{{localize "PF2E_HAZARDER.Plan.DC"}}</span>
             <span>{{localize "PF2E_HAZARDER.Plan.Label"}}</span>
             <span>{{localize "PF2E_HAZARDER.Plan.MinRank"}}</span>
+            <span data-tooltip="{{localize 'PF2E_HAZARDER.Plan.ActionsHint'}}"><i class="fa-solid fa-person-running"></i></span>
             <span data-tooltip="{{localize 'PF2E_HAZARDER.Plan.SuccessesNeeded'}}"><i class="fa-solid fa-check-double"></i></span>
             <span data-tooltip="{{localize 'PF2E_HAZARDER.Plan.GroupHint'}}"><i class="fa-solid fa-shuffle"></i></span>
             <span></span>
@@ -77,6 +78,7 @@
               <select name="components.{{ci}}.disables.{{di}}.minRank" aria-label="{{localize 'PF2E_HAZARDER.Plan.MinRank'}}">
                 {{selectOptions @root.ranks selected=d.minRank valueAttr="value" labelAttr="label" localize=true}}
               </select>
+              <input type="number" min="1" name="components.{{ci}}.disables.{{di}}.actions" value="{{#if d.actions}}{{d.actions}}{{else}}1{{/if}}" aria-label="{{localize 'PF2E_HAZARDER.Plan.Actions'}}" />
               <input type="number" min="1" name="components.{{ci}}.disables.{{di}}.successesNeeded" value="{{d.successesNeeded}}" aria-label="{{localize 'PF2E_HAZARDER.Plan.SuccessesNeeded'}}" />
               <select name="components.{{ci}}.disables.{{di}}.group" aria-label="{{localize 'PF2E_HAZARDER.Plan.Group'}}">
                 {{selectOptions @root.groups selected=d.group valueAttr="value" labelAttr="label"}}
