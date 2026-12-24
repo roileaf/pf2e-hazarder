@@ -1,0 +1,28 @@
+<div class="hz-aim">
+  {{#if strikes}}
+    <div class="hz-aim-seg">
+      {{#each strikes}}
+        <button type="button" data-action="strike" data-id="{{id}}" class="{{#if chosen}}chosen{{/if}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}">{{name}} {{bonus}}</button>
+      {{/each}}
+    </div>
+  {{/if}}
+  {{#if steps}}
+    <div class="hz-aim-seg">
+      {{#each steps}}
+        <button type="button" data-action="step" data-index="{{index}}" class="{{#if chosen}}chosen{{/if}} {{#if current}}current{{/if}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"{{#if current}} data-tooltip="{{localize 'PF2E_HAZARDER.Aim.Current' count=../attacks}}"{{/if}}>{{label}}</button>
+      {{/each}}
+    </div>
+  {{/if}}
+  <div class="hz-aim-grid">
+    {{#each targets}}
+      <button type="button" data-action="target" data-id="{{id}}" class="hz-aim-tile {{#if done}}done{{/if}} {{#if far}}far{{/if}}"{{#if done}} data-tooltip="{{localize 'PF2E_HAZARDER.Turn.AlreadyAttacked'}}"{{else if far}} data-tooltip="{{localize 'PF2E_HAZARDER.Aim.Far'}}"{{/if}}>
+        <span class="hz-aim-art"><img src="{{img}}" alt="" style="--hz-scale: {{scale}}">{{#if done}}<i class="fa-solid fa-check"></i>{{/if}}</span>
+        <span class="hz-aim-name">{{name}}</span>
+        {{#if distance}}<span class="hz-aim-distance">{{#if far}}<i class="fa-solid fa-triangle-exclamation"></i> {{/if}}{{distance}}</span>{{/if}}
+      </button>
+    {{/each}}
+  </div>
+  {{#if later}}
+    <button type="button" class="hz-aim-later" data-action="later"><i class="fa-solid fa-clock"></i> {{localize "PF2E_HAZARDER.Trigger.LaterStrike"}}</button>
+  {{/if}}
+</div>

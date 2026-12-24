@@ -4,6 +4,9 @@ describe('actionCost', () => {
   test('a Strike attack roll costs one action', () => {
     expect(actionCost({ contextType: 'attack-roll' })).toBe(1);
   });
+  test('a Strike made as part of a reaction costs nothing', () => {
+    expect(actionCost({ contextType: 'attack-roll', reaction: true })).toBe(0);
+  });
   test('an action card costs its action count', () => {
     expect(actionCost({ originType: 'action', actionType: 'action', actions: 2 })).toBe(2);
     expect(actionCost({ originType: 'action', actionType: 'action', actions: null })).toBe(1);

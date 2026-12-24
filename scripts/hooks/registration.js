@@ -1,6 +1,7 @@
 import { MODULE_ID, OUTCOME_TO_DEGREE, STATUS } from '../constants.js';
 import { extractCheck, matchCheck } from '../services/RollMatcher.js';
 import { CHECK_TYPES, rankFromMessage } from '../services/HazardRunner.js';
+import { REACTION_OPTION } from '../services/actionSpend.js';
 import { attackedTokenIds } from '../services/turnLog.js';
 import { getSystemFlags } from '../systemCompat.js';
 import {
@@ -21,13 +22,19 @@ import {
   postTurnCard,
   spendFromMessage,
   turnLogFor,
+  attackPenalty,
   turnLogRows,
 } from '../ui/TurnCard.js';
 import { aimAt, aimStrike } from '../ui/TriggeredPrompt.js';
 import { decorateCombatTracker } from '../ui/combatTrackerPool.js';
 import { decorateTokenHud } from '../ui/tokenHud.js';
 import { hideTrackerSecrets } from '../ui/trackerDom.js';
-import { decorateTurnCard, decorateTurnLog, nextSpent } from '../ui/turnCardDom.js';
+import {
+  decorateAttackStep,
+  decorateTurnCard,
+  decorateTurnLog,
+  nextSpent,
+} from '../ui/turnCardDom.js';
 import { extractSaves } from '../ui/routineParts.js';
 import { buildCheckRequest } from '../ui/checkRequest.js';
 import {
@@ -163,9 +170,18 @@ async function onCardClick(runner, event) {
     if (!strike) return;
     if (action === 'strike') {
       // Aim first: the outcome, and the damage that follows, need a target.
-      const attacked = attackedTokenIds(turnLogFor(tokenDoc));
-      if (!(await aimStrike(tokenDoc, strike.item?.name ?? '', { attacked }))) return;
-      return strike.variants?.[Number(el.dataset.variant)]?.roll({ event });
+      const reaction = !!el.closest('.hz-reaction-strikes');
+      const variant = await aimStrike(tokenDoc, strike, {
+        variant: Number(el.dataset.variant),
+        attacked: attackedTokenIds(turnLogFor(tokenDoc)),
+        penalty: reaction ? {} : attackPenalty(tokenDoc),
+      });
+      return variant == null
+        ? undefined
+        : strike.variants?.[variant]?.roll({
+            event,
+            ...(reaction && { options: [REACTION_OPTION] }),
+          });
     }
     return action === 'strike-damage' ? strike.damage?.({ event }) : strike.critical?.({ event });
   }
@@ -369,6 +385,7 @@ export function registerHooks(runner) {
       const tokenDoc = game.user.isGM && uuid ? fromUuidSync(uuid) : null;
       if (tokenDoc?.actor && currentTurnCard(tokenDoc)?.id === message.id) {
         decorateTurnLog(html, turnLogRows(tokenDoc));
+        decorateAttackStep(html, attackPenalty(tokenDoc));
       }
     }
     if (html.querySelector('.hazarder-card')) {

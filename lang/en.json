@@ -83,7 +83,7 @@
       "RollCritical": "Roll critical damage",
       "DamageRolled": "Damage rolled",
       "Then": "Then:",
-      "AimTitle": "{strike}: target",
+      "AimTitle": "{strike}: choose a target",
       "AlreadyAttacked": "attacked this turn",
       "Outcome": {
         "Attack": {
@@ -169,12 +169,12 @@
       "Title": "{name} is triggered",
       "Body": "{name} enters the encounter. Post its reaction, <strong>{reaction}</strong>?",
       "Strikes": "{reaction}: Strikes",
-      "StrikeTitle": "{reaction}: {strike} Strike",
-      "StrikeBody": "Who does the {strike} Strike target?",
-      "StrikeChoice": "Strike",
-      "Target": "Target",
-      "RollStrike": "Roll Strike",
-      "LaterStrike": "Later"
+      "StrikeTitle": "{reaction}: choose a target",
+      "LaterStrike": "Later: post the Strike to chat"
+    },
+    "Aim": {
+      "Current": "Strikes made this turn: {count}",
+      "Far": "Out of this Strike's range"
     },
     "Info": {
       "AC": "AC",

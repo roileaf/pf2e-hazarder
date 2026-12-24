@@ -132,3 +132,15 @@ test('abilities posted to chat are logged with the actions they cost', () => {
   });
   expect(log[1]).toMatchObject({ kind: 'attack', cost: 1 });
 });
+
+test("a reaction's Strike is logged, but is neither an action nor an attack this turn", () => {
+  const flags = (options) => ({
+    context: { type: 'attack-roll', options, target: { token: 'Scene.s.Token.pc1' } },
+  });
+  const message = { id: 'm', speaker: { token: 'h' } };
+  const logOf = (options) =>
+    buildTurnLog([messageFacts(message, flags(options))], { tokenId: 'h' });
+  expect(logOf(['hazarder:reaction'])[0]).toMatchObject({ kind: 'attack', cost: 0 });
+  expect(attackedTokenIds(logOf(['hazarder:reaction'])).size).toBe(0);
+  expect(attackedTokenIds(logOf([])).size).toBe(1);
+});

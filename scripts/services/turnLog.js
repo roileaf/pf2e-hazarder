@@ -1,3 +1,5 @@
+import { REACTION_OPTION } from './actionSpend.js';
+
 const ATTACK = 'attack-roll';
 const DAMAGE = 'damage-roll';
 const SAVE = 'saving-throw';
@@ -30,6 +32,7 @@ export function messageFacts(message, flags, { cost = 0, label = null } = {}) {
     originToken: context.origin?.token ?? null,
     statistic: (context.domains ?? []).find((d) => /^(fortitude|reflex|will)$/.test(d)) ?? null,
     dc: context.dc?.value ?? null,
+    reaction: options.includes(REACTION_OPTION),
   };
 }
 
@@ -51,7 +54,8 @@ export function buildTurnLog(facts, { tokenId, tokenUuid = null, actorUuid = nul
         itemId: f.itemId,
         targetUuid: f.targetUuid,
         outcome: f.outcome,
-        cost: 1,
+        cost: f.reaction ? 0 : 1,
+        reaction: !!f.reaction,
         damaged: false,
       });
     } else if (f.type === DAMAGE && mine) {
@@ -80,9 +84,11 @@ export function buildTurnLog(facts, { tokenId, tokenUuid = null, actorUuid = nul
   return entries;
 }
 
-/** Token ids of the creatures the hazard has already attacked in `entries`. */
+/** Token ids of the creatures the hazard has already attacked in `entries`, reactions aside. */
 export function attackedTokenIds(entries) {
   return new Set(
-    entries.filter((e) => e.kind === 'attack' && e.targetUuid).map((e) => lastId(e.targetUuid)),
+    entries
+      .filter((e) => e.kind === 'attack' && !e.reaction && e.targetUuid)
+      .map((e) => lastId(e.targetUuid)),
   );
 }

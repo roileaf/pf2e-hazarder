@@ -1234,3 +1234,160 @@ li.combatant:has(.hz-ct-pool) {
   text-transform: uppercase;
   color: var(--hz-muted);
 }
+
+/* The attack button that fits the Strikes made so far this turn. */
+.hazarder-card .hz-chip.hz-attack.hz-current {
+  background: var(--hz-amber);
+  color: var(--hz-on-accent);
+  font-weight: 700;
+}
+
+/* ---------- Choosing a Strike's target ---------- */
+
+.hazarder-aim .window-content {
+  padding: 9px;
+}
+
+.hz-aim {
+  --hz-amber: #e8a317;
+  --hz-on-accent: #1d1b16;
+  --hz-line: color-mix(in srgb, currentColor 20%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hz-aim button {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  color: inherit;
+  line-height: 1.2;
+}
+
+.hz-aim-seg {
+  display: flex;
+  border: 1px solid var(--hz-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.hz-aim-seg button {
+  flex: 1;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.hz-aim-seg button.current {
+  box-shadow: inset 0 0 0 2px var(--hz-amber);
+}
+
+.hz-aim-seg button:hover {
+  background: color-mix(in srgb, var(--hz-amber) 25%, transparent);
+}
+
+.hz-aim-seg button.chosen {
+  background: var(--hz-amber);
+  color: var(--hz-on-accent);
+}
+
+.hz-aim-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 1px;
+}
+
+.hz-aim-grid .hz-aim-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 7px 3px 4px;
+  border: 1px solid var(--hz-line);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.hz-aim-grid .hz-aim-tile:hover,
+.hz-aim-grid .hz-aim-tile:focus-visible {
+  border-color: var(--hz-amber);
+  outline: none;
+  background: color-mix(in srgb, var(--hz-amber) 16%, transparent);
+  box-shadow: 0 0 0 1px var(--hz-amber);
+}
+
+.hz-aim-art {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 4px;
+}
+
+.hz-aim-art img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+  transform: scale(var(--hz-scale, 1));
+}
+
+.hz-aim-art i {
+  position: absolute;
+  right: -3px;
+  bottom: -1px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 50%;
+  background: #6c6e7a;
+  color: #fff;
+  font-size: 11px;
+}
+
+.hz-aim-name {
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+}
+
+.hz-aim-distance {
+  margin-top: auto;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.hz-aim-tile.done img {
+  opacity: 0.45;
+}
+
+.hz-aim-tile.far .hz-aim-distance {
+  color: #ff9b7d;
+  opacity: 1;
+}
+
+.theme-light .hz-aim-tile.far .hz-aim-distance {
+  color: #b3261e;
+}
+
+.hz-aim .hz-aim-later {
+  padding: 4px;
+  border: 1px solid var(--hz-line);
+  border-radius: 6px;
+  background: none;
+  font-size: 13px;
+}

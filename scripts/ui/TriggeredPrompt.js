@@ -1,5 +1,8 @@
 import { MODULE_ID } from '../constants.js';
+import { REACTION_OPTION } from '../services/actionSpend.js';
 import { stripHtml } from '../parser/inline.js';
+import { pickTarget } from './AimWindow.js';
+import { tokenArt } from './aimView.js';
 
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -93,11 +96,18 @@ async function postStrikeCard(tokenDoc, item, strikes) {
   });
 }
 
+/** Feet between two tokens on the map (PF2e's own measure), or null when it can't be told. */
+function distanceTo(fromId, toId, reach = null) {
+  const from = canvas.tokens?.get(fromId);
+  const to = canvas.tokens?.get(toId);
+  return from && to ? (from.distanceTo?.(to, { reach }) ?? null) : null;
+}
+
 const NOT_TARGETS = new Set(['hazard', 'loot', 'party', 'vehicle']);
 
 /**
- * Creature tokens the GM may aim a hazard's Strike at: `{ id, name }`, most likely first (whoever
- * the GM has targeted, then player characters, then others in the fight). Empty when the hazard
+ * Creature tokens the GM may aim a hazard's Strike at: `{ id, name, img, scale }`, most likely first (whoever
+ * the GM has targeted, then player characters, then others in the fight; the nearest of them first). Empty when the hazard
  * is not on the scene being viewed, where nothing can be targeted.
  */
 export function strikeTargetChoices(tokenDoc) {
@@ -109,9 +119,25 @@ export function strikeTargetChoices(tokenDoc) {
     targeted.has(t.id) ? 0 : t.actor.type === 'character' ? 1 : fighting.has(t.id) ? 2 : 3;
   return [...scene.tokens]
     .filter((t) => t.id !== tokenDoc.id && t.actor && !NOT_TARGETS.has(t.actor.type))
-    .map((t) => ({ id: t.id, name: t.name, rank: rank(t) }))
-    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name))
-    .map(({ id, name }) => ({ id, name }));
+    .map((t) => ({ token: t, rank: rank(t), feet: distanceTo(tokenDoc.id, t.id) ?? 0 }))
+    .sort((a, b) => a.rank - b.rank || a.feet - b.feet || a.token.name.localeCompare(b.token.name))
+    .map(({ token }) => ({ id: token.id, name: token.name, ...tokenArt(token) }));
+}
+
+/** What the target window needs about `strikes` (`{ id, strike }`, PF2e's own Strike data) and the map. */
+function aimState(tokenDoc, strikes, rest) {
+  return {
+    strikes: strikes.map(({ id, strike }) => ({
+      id,
+      name: strike.item?.name ?? '',
+      item: strike.item,
+      variants: (strike.variants ?? []).map((v) => v.label),
+    })),
+    strikeId: strikes[0].id,
+    units: canvas.scene?.grid?.units || 'ft',
+    distance: (id, reach) => distanceTo(tokenDoc.id, id, reach),
+    ...rest,
+  };
 }
 
 // The target Hazarder set last. Still being targeted afterwards makes it a leftover, not a choice.
@@ -129,56 +155,43 @@ export function aimAt(token) {
 /**
  * Before a hazard's Strike: who is it aimed at? A target the GM picked by hand stands. Otherwise
  * the GM picks one here; creatures in `attacked` (token ids, already attacked this turn) are
- * listed last and marked. Resolves to false when the GM backs out, true when the roll may go on.
+ * listed last and marked. `variant` is the attack button that was clicked and `penalty` where the
+ * hazard's multiple attack penalty stands. Resolves to the variant to roll, or null when the GM
+ * backs out.
  */
-export async function aimStrike(tokenDoc, strikeName, { attacked = new Set() } = {}) {
+export async function aimStrike(
+  tokenDoc,
+  strike,
+  { variant = 0, attacked = new Set(), penalty = {} } = {},
+) {
   const current = [...(game.user.targets ?? [])];
   const byHand = current.length && !(current.length === 1 && current[0].id === aimedId);
-  if (byHand) return true;
+  if (byHand) return variant;
   const all = strikeTargetChoices(tokenDoc);
-  if (!all.length) return true;
+  if (!all.length) return variant;
   const fresh = all.filter((t) => !attacked.has(t.id));
   // Start on someone new; if the last target is the only one left unattacked, on them.
   const leftover = fresh.filter((t) => t.id === aimedId && fresh.length > 1);
-  const choices = [
+  const targets = [
     ...fresh.filter((t) => !leftover.includes(t)),
     ...leftover,
     ...all.filter((t) => attacked.has(t.id)),
   ];
-  const esc = foundry.utils.escapeHTML;
-  const mark = game.i18n.localize('PF2E_HAZARDER.Turn.AlreadyAttacked');
-  const options = choices
-    .map(
-      (t) =>
-        `<option value="${esc(t.id)}">${esc(t.name)}${attacked.has(t.id) ? ` — ${mark}` : ''}</option>`,
-    )
-    .join('');
-  const picked = await foundry.applications.api.DialogV2.wait({
-    window: { title: game.i18n.format('PF2E_HAZARDER.Turn.AimTitle', { strike: strikeName }) },
-    content: `<div class="form-group"><label>${game.i18n.localize('PF2E_HAZARDER.Trigger.Target')}</label><select name="target" autofocus>${options}</select></div>`,
-    rejectClose: false,
-    buttons: [
-      {
-        action: 'roll',
-        label: game.i18n.localize('PF2E_HAZARDER.Trigger.RollStrike'),
-        icon: 'fa-solid fa-dice-d20',
-        default: true,
-        callback: (_event, button) => button.form.elements.target.value,
-      },
-      { action: 'cancel', label: game.i18n.localize('Cancel') },
-    ],
-  });
-  const token = picked && picked !== 'cancel' ? canvas.tokens?.get(picked) : null;
-  if (!token) return false;
+  const picked = await pickTarget(
+    game.i18n.format('PF2E_HAZARDER.Turn.AimTitle', { strike: strike.item?.name ?? '' }),
+    aimState(tokenDoc, [{ id: strike.item?.id, strike }], { variant, targets, attacked, penalty }),
+  );
+  const token = picked?.target ? canvas.tokens?.get(picked.target) : null;
+  if (!token) return null;
   aimAt(token);
-  return true;
+  return picked.variant;
 }
 
 /**
  * "…makes a spear Strike against the triggering creature": the GM picks that creature and the
  * Strike is rolled against it. Resolves to false when there is nobody to pick or the GM defers.
  */
-async function rollReactionStrike(tokenDoc, item, strikes) {
+async function rollReactionStrike(tokenDoc, item, strikes, penalty) {
   const usable = strikes
     .map((s) => ({
       id: s.id,
@@ -188,39 +201,15 @@ async function rollReactionStrike(tokenDoc, item, strikes) {
     .filter((s) => s.strike);
   const targets = strikeTargetChoices(tokenDoc);
   if (!usable.length || !targets.length) return false;
-
-  const esc = foundry.utils.escapeHTML;
-  const options = (list) =>
-    list.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');
-  const field = (key, name, list) =>
-    `<div class="form-group"><label>${game.i18n.localize(key)}</label><select name="${name}">${options(list)}</select></div>`;
-  const names = { reaction: item.name, strike: usable.map((s) => s.name).join(' / ') };
-  const picked = await foundry.applications.api.DialogV2.wait({
-    window: { title: game.i18n.format('PF2E_HAZARDER.Trigger.StrikeTitle', names) },
-    content:
-      `<p>${game.i18n.format('PF2E_HAZARDER.Trigger.StrikeBody', { strike: esc(names.strike) })}</p>` +
-      (usable.length > 1 ? field('PF2E_HAZARDER.Trigger.StrikeChoice', 'strike', usable) : '') +
-      field('PF2E_HAZARDER.Trigger.Target', 'target', targets),
-    rejectClose: false,
-    buttons: [
-      {
-        action: 'roll',
-        label: game.i18n.localize('PF2E_HAZARDER.Trigger.RollStrike'),
-        icon: 'fa-solid fa-dice-d20',
-        default: true,
-        callback: (_event, button) => ({
-          target: button.form.elements.target.value,
-          strike: button.form.elements.strike?.value ?? usable[0].id,
-        }),
-      },
-      { action: 'later', label: game.i18n.localize('PF2E_HAZARDER.Trigger.LaterStrike') },
-    ],
-  });
+  const picked = await pickTarget(
+    game.i18n.format('PF2E_HAZARDER.Trigger.StrikeTitle', { reaction: item.name }),
+    aimState(tokenDoc, usable, { variant: penalty.step ?? 0, targets, penalty, later: true }),
+  );
   const token = picked?.target ? canvas.tokens?.get(picked.target) : null;
   if (!token) return false;
   aimAt(token);
-  const chosen = usable.find((s) => s.id === picked.strike) ?? usable[0];
-  await chosen.strike.variants?.[0]?.roll({});
+  const { variants = [] } = (usable.find((s) => s.id === picked.strike) ?? usable[0]).strike;
+  await (variants[picked.variant] ?? variants[0])?.roll({ options: [REACTION_OPTION] });
   return true;
 }
 
@@ -228,14 +217,16 @@ async function rollReactionStrike(tokenDoc, item, strikes) {
  * Posts a reaction, then what it needs to be resolved: each ability its text names, and the
  * Strike it calls for. The GM picks the Strike's target and it is rolled; if they defer, or the
  * target can't be picked here, a card with the Strike's buttons is posted to use later.
+ * On the hazard's own turn `penalty` says where its multiple attack penalty stands; on another
+ * creature's turn there is none.
  */
-export async function postReaction(tokenDoc, item) {
+export async function postReaction(tokenDoc, item, { penalty = {} } = {}) {
   const actor = tokenDoc.actor;
   await item.toMessage();
   for (const ability of referencedAbilities(actor, item)) await ability.toMessage();
   const strikes = referencedStrikes(actor, item);
   if (!strikes.length) return;
-  if (!(await rollReactionStrike(tokenDoc, item, strikes))) {
+  if (!(await rollReactionStrike(tokenDoc, item, strikes, penalty))) {
     await postStrikeCard(tokenDoc, item, strikes);
   }
 }

@@ -1,4 +1,9 @@
-import { decorateTurnCard, decorateTurnLog, nextSpent } from '../../scripts/ui/turnCardDom.js';
+import {
+  decorateAttackStep,
+  decorateTurnCard,
+  decorateTurnLog,
+  nextSpent,
+} from '../../scripts/ui/turnCardDom.js';
 
 describe('nextSpent', () => {
   test('clicking a diamond spends up to and including it', () => {
@@ -139,4 +144,17 @@ describe('decorateTurnLog', () => {
     expect(log.hidden).toBe(true);
     expect(() => decorateTurnLog(document.createElement('div'), [])).not.toThrow();
   });
+});
+
+test('the attack button that fits the Strikes made is highlighted', () => {
+  document.body.innerHTML = `<div class="hz-turn">
+    <div class="hz-strike"><button class="hz-attack" data-variant="0"></button><button class="hz-attack" data-variant="1"></button></div>
+    <div class="hz-strike"><button class="hz-attack" data-variant="0"></button></div></div>`;
+  const marked = () => [...document.querySelectorAll('.hz-current')].map((b) => b.dataset.variant);
+  decorateAttackStep(document.body, { step: 0 });
+  expect(marked()).toEqual(['0']);
+  decorateAttackStep(document.body, { step: 1 });
+  expect(marked()).toEqual(['1']);
+  decorateAttackStep(document.body, { step: null });
+  expect(marked()).toEqual([]);
 });

@@ -1,10 +1,14 @@
+import { pickTarget } from '../../scripts/ui/AimWindow.js';
 import {
+  aimStrike,
   offerTriggerReaction,
   referencedAbilities,
   referencedStrikes,
   strikeTargetChoices,
   showTriggered,
 } from '../../scripts/ui/TriggeredPrompt.js';
+
+jest.mock('../../scripts/ui/AimWindow.js', () => ({ pickTarget: jest.fn(async () => null) }));
 
 const DialogV2 = {
   confirm: jest.fn(async () => true),
@@ -225,7 +229,7 @@ describe('aiming the Strike a reaction calls for', () => {
     global.foundry.applications.handlebars = { renderTemplate: jest.fn(async () => '<div/>') };
     global.ChatMessage = { create: jest.fn(async () => ({})), getSpeaker: () => ({}) };
     game.users = Object.assign([{ id: 'gm1', isGM: true }], game.users);
-    DialogV2.wait.mockReset();
+    pickTarget.mockReset();
     tokenDoc = {
       id: 'h',
       name: 'Spear Trap',
@@ -251,8 +255,14 @@ describe('aiming the Strike a reaction calls for', () => {
     expect(strikeTargetChoices({ ...tokenDoc, parent: { id: 'elsewhere' } })).toEqual([]);
   });
 
+  test('choices: the nearest character first', () => {
+    const feet = { a: 25, e: 5, g: 10 };
+    canvas.scene.tokens[0].distanceTo = (t) => feet[t.id];
+    expect(strikeTargetChoices(tokenDoc).map((t) => t.name)).toEqual(['Goblin', 'Ezren', 'Amiri']);
+  });
+
   test('picking a target targets it and rolls the Strike; no buttons card', async () => {
-    DialogV2.wait.mockResolvedValueOnce({ target: 'a', strike: 'm1' });
+    pickTarget.mockResolvedValueOnce({ target: 'a', strike: 'm1', variant: 0 });
     await offerTriggerReaction(tokenDoc, { reactionItemId: 'r1' }, { ask: false });
     expect(goblin.setTarget).toHaveBeenCalledWith(false, { releaseOthers: false });
     expect(amiri.setTarget).toHaveBeenCalledWith(true, { releaseOthers: true });
@@ -261,10 +271,33 @@ describe('aiming the Strike a reaction calls for', () => {
   });
 
   test('"Later" (or closing) posts the buttons card and rolls nothing', async () => {
-    DialogV2.wait.mockResolvedValueOnce('later');
+    pickTarget.mockResolvedValueOnce('later');
     await offerTriggerReaction(tokenDoc, { reactionItemId: 'r1' }, { ask: false });
     expect(roll).not.toHaveBeenCalled();
     expect(amiri.setTarget).not.toHaveBeenCalled();
     expect(ChatMessage.create).toHaveBeenCalledTimes(1);
+  });
+
+  test('aimStrike opens on the clicked attack and resolves to the one picked in the window', async () => {
+    game.user.targets = new Set();
+    const strike = {
+      item: { id: 'm1', name: 'Spear' },
+      variants: [{ label: '+14' }, { label: '+9' }],
+    };
+    const penalty = { onTurn: true, step: 1, attacks: 1, rule: 'normal' };
+    const attacked = new Set(['a']);
+    pickTarget.mockResolvedValueOnce({ target: 'e', strike: 'm1', variant: 1 });
+    expect(await aimStrike(tokenDoc, strike, { variant: 0, attacked, penalty })).toBe(1);
+    const state = pickTarget.mock.calls[0][1];
+    expect(state).toMatchObject({ variant: 0, penalty, strikeId: 'm1' });
+    expect(state.targets.map((t) => t.id)).toEqual(['e', 'g', 'a']);
+    pickTarget.mockResolvedValueOnce(null);
+    expect(await aimStrike(tokenDoc, strike, { variant: 0 })).toBeNull();
+  });
+
+  test('aimStrike keeps a target chosen by hand and asks nothing', async () => {
+    const strike = { item: { id: 'm1', name: 'Spear' }, variants: [] };
+    expect(await aimStrike(tokenDoc, strike, { variant: 2 })).toBe(2);
+    expect(pickTarget).not.toHaveBeenCalled();
   });
 });

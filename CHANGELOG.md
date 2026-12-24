@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- **A window to choose who a Strike targets:** creatures are shown with their picture, name and distance instead of in a dropdown. One click targets the creature and rolls the Strike, and pointing at a tile lights up its token. Creatures already attacked this turn are ticked, and a distance beyond the Strike's reach or range is red.
+- **Multiple attack penalty:** the attack button that fits the Strikes the hazard has made this turn is highlighted on the turn card. The target window shows it too, and you can switch there before you roll. Hazards whose text says they take no penalty stay on the first.
+- **A reaction's Strike no longer costs an action:** when a hazard acted right after its reaction, the reaction's Strike used up one of the actions of its first turn.
+
 ## 1.0.1
 
 - **Skill names stay whole on the disable tracker:** the proficiency rank moved under the skill's name, so a check with an action symbol, a rank and a DC no longer breaks "Thievery" in two.

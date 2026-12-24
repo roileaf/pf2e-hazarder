@@ -1,9 +1,10 @@
 import { MODULE_ID } from '../constants.js';
-import { actionCost, saveRequestCost } from '../services/actionSpend.js';
+import { actionCost, REACTION_OPTION, saveRequestCost } from '../services/actionSpend.js';
 import { actionsRemaining } from '../services/RulesEngine.js';
 import { getSystemFlags } from '../systemCompat.js';
 import { getOrCreateState, getOrDraftPlan } from '../stores/hazardStore.js';
 import { buildSaveRequest, toolbeltTargetHelper } from '../integrations/toolbelt.js';
+import { penaltyRule, penaltyStep } from '../services/attackPenalty.js';
 import { buildTurnLog, messageFacts } from '../services/turnLog.js';
 import { renderHazardInfo } from './HazardInfo.js';
 import { postReaction, strikeFollowUps } from './TriggeredPrompt.js';
@@ -109,6 +110,8 @@ export async function postTurnCard(combatant) {
     flags: { [MODULE_ID]: { kind: 'turn', round: game.combat?.round, turn: game.combat?.turn } },
   });
   await tokenDoc.setFlag(MODULE_ID, 'turnMessageId', msg.id);
+  // It was drawn before it was known to be the current card: mark its first attack button now.
+  ui.chat?.updateMessage?.(msg);
   if (game.settings.get(MODULE_ID, 'publicFlavorCard')) {
     await ChatMessage.create({
       content: `<p>${game.i18n.format('PF2E_HAZARDER.Turn.Flavor', { name: foundry.utils.escapeHTML(tokenDoc.name) })}</p>`,
@@ -144,11 +147,13 @@ export async function postEndOfTurn(tokenDoc, { round, turn }) {
         .split('.')
         .pop(),
     );
+  const penalty = attackPenalty(tokenDoc, combatLog(tokenDoc, card));
   const posted = [];
   for (const id of endOfTurnAbilityIds(notes, used)) {
     const item = actor.items.get(id);
     if (!item) continue;
-    if (item.system?.actionType?.value === 'reaction') await postReaction(tokenDoc, item);
+    if (item.system?.actionType?.value === 'reaction')
+      await postReaction(tokenDoc, item, { penalty });
     else await item.toMessage();
     posted.push(item);
   }
@@ -192,6 +197,7 @@ function messageCost(message) {
     actionType: item?.system?.actionType?.value,
     actions: item?.system?.actions?.value,
     hazarderCost: own.actionCost,
+    reaction: !!flags.context?.options?.includes(REACTION_OPTION),
   });
   const label =
     item?.name ??
@@ -261,7 +267,11 @@ export function currentTurnCard(tokenDoc) {
 /** What the hazard has rolled so far in the turn it is taking (see `buildTurnLog`). */
 export function turnLogFor(tokenDoc) {
   const card = currentTurnCard(tokenDoc);
-  if (!card) return [];
+  return card ? combatLog(tokenDoc, card) : [];
+}
+
+/** What the hazard has rolled since `card`, the turn card of the turn in question. */
+function combatLog(tokenDoc, card) {
   const facts = game.messages.contents
     .filter((m) => (m.timestamp ?? 0) >= (card.timestamp ?? 0))
     .map((m) => messageFacts(m, getSystemFlags(m), messageCost(m)));
@@ -270,6 +280,23 @@ export function turnLogFor(tokenDoc) {
     tokenUuid: tokenDoc.uuid,
     actorUuid: tokenDoc.actor?.uuid ?? null,
   });
+}
+
+/**
+ * Where the hazard's multiple attack penalty stands: how many Strikes in `log` (this turn's) count
+ * towards it, how its text treats the penalty, and which attack button comes next. `step` is null
+ * on another creature's turn, or when only the text can tell.
+ */
+export function attackPenalty(tokenDoc, log = currentTurnCard(tokenDoc) && turnLogFor(tokenDoc)) {
+  if (!log) return { onTurn: false, step: null, attacks: 0, rule: 'normal' };
+  const { items, system } = tokenDoc.actor;
+  const attacks = log.filter(
+    (e) =>
+      e.kind === 'attack' && !e.reaction && items.get(e.itemId)?.system?.subjectToMAP !== false,
+  ).length;
+  const { routine, description, disable } = system?.details ?? {};
+  const rule = penaltyRule(routine, description, disable);
+  return { onTurn: true, step: penaltyStep(attacks, rule), attacks, rule };
 }
 
 const HIT = new Set(['success', 'criticalSuccess']);

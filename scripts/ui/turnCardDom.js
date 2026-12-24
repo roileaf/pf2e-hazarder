@@ -106,3 +106,20 @@ export function decorateTurnLog(root, rows = []) {
     log.append(line);
   }
 }
+
+/**
+ * Highlight the attack button that fits the Strikes made so far (`step`: 0, 1 or 2; null marks
+ * none), of which there were `attacks`. A Strike with a single button takes no penalty and needs no mark.
+ */
+export function decorateAttackStep(root, { step, attacks = 0 }) {
+  for (const strike of root.querySelectorAll('.hz-turn .hz-strike')) {
+    const buttons = strike.querySelectorAll('.hz-attack[data-variant]');
+    for (const button of buttons) {
+      const current = buttons.length > 1 && step != null && Number(button.dataset.variant) === step;
+      button.classList.toggle('hz-current', current);
+      if (current) {
+        button.dataset.tooltip = game.i18n.format('PF2E_HAZARDER.Aim.Current', { count: attacks });
+      } else delete button.dataset.tooltip;
+    }
+  }
+}

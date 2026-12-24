@@ -1,10 +1,20 @@
+/** Roll option on a Strike made as part of a reaction: no action, no multiple attack penalty. */
+export const REACTION_OPTION = 'hazarder:reaction';
+
 /**
  * How many of a hazard's actions a chat message represents, so the turn card can count
  * spent actions automatically. Pure: callers extract the fields from the message.
  */
-export function actionCost({ contextType, originType, actionType, actions, hazarderCost } = {}) {
+export function actionCost({
+  contextType,
+  originType,
+  actionType,
+  actions,
+  hazarderCost,
+  reaction = false,
+} = {}) {
   if (hazarderCost != null) return hazarderCost;
-  if (contextType === 'attack-roll') return 1;
+  if (contextType === 'attack-roll') return reaction ? 0 : 1;
   if (originType === 'action' && actionType === 'action') return actions ?? 1;
   return 0;
 }
