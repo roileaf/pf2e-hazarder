@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The disable tracker no longer keeps coming back.** While only the GM sees it, it stays where it was posted; the wrench on the turn card brings it down. Once players are shown it, it moves down at most once a round, right after the hazard's turn.
+- **Cards without defenses.** Turn off the new setting **Show defenses on cards** to leave AC, saves, Hardness, HP and details off the disable tracker and the turn card.
+
 ## 1.2.0
 
 - **Players no longer see how to disable a hazard until you show them.** The disable tracker now goes to the GM alone, with a button to show it to players and another to hide it again. Resetting the hazard hides it too. The new setting **Disable tracker** can bring back the old way, or post it only when you ask for it. Until it is shown, other modules don't offer players the hazard's checks either.

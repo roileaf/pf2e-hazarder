@@ -25,10 +25,11 @@ const BUMPABLE = new Set(['active', 'triggered']);
 
 /**
  * Should the disable tracker be re-posted at the bottom of the log? Only for hazards still in
- * play, and only when the tracker is missing or more than a few messages back.
+ * play, only when players are shown it (they roll from it), and only when it is missing or more
+ * than a few messages back.
  */
-export function trackerNeedsBump({ messageIds, trackerId, status }) {
-  if (!BUMPABLE.has(status)) return false;
+export function trackerNeedsBump({ messageIds, trackerId, status, shown }) {
+  if (!shown || !BUMPABLE.has(status)) return false;
   if (!trackerId) return true;
   return !messageIds.slice(-BUMP_WINDOW).includes(trackerId);
 }

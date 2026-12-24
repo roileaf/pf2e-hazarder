@@ -90,20 +90,39 @@ describe('shouldSkipTurn', () => {
 describe('trackerNeedsBump', () => {
   const ids = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
   test('no bump while the tracker is among the last few messages', () => {
-    expect(trackerNeedsBump({ messageIds: ids, trackerId: 'm6', status: 'active' })).toBe(false);
-    expect(trackerNeedsBump({ messageIds: ids, trackerId: 'm3', status: 'active' })).toBe(false);
+    expect(
+      trackerNeedsBump({ shown: true, messageIds: ids, trackerId: 'm6', status: 'active' }),
+    ).toBe(false);
+    expect(
+      trackerNeedsBump({ shown: true, messageIds: ids, trackerId: 'm3', status: 'active' }),
+    ).toBe(false);
   });
   test('bump once it has scrolled further back, or is missing', () => {
-    expect(trackerNeedsBump({ messageIds: ids, trackerId: 'm2', status: 'active' })).toBe(true);
-    expect(trackerNeedsBump({ messageIds: ids, trackerId: null, status: 'active' })).toBe(true);
-    expect(trackerNeedsBump({ messageIds: ids, trackerId: 'gone', status: 'triggered' })).toBe(
-      true,
-    );
+    expect(
+      trackerNeedsBump({ shown: true, messageIds: ids, trackerId: 'm2', status: 'active' }),
+    ).toBe(true);
+    expect(
+      trackerNeedsBump({ shown: true, messageIds: ids, trackerId: null, status: 'active' }),
+    ).toBe(true);
+    expect(
+      trackerNeedsBump({ shown: true, messageIds: ids, trackerId: 'gone', status: 'triggered' }),
+    ).toBe(true);
+  });
+  test('never bump one only the GM sees', () => {
+    const buried = { messageIds: ids, trackerId: 'm1', status: 'active' };
+    expect(trackerNeedsBump({ ...buried, shown: false })).toBe(false);
+    expect(trackerNeedsBump({ ...buried, trackerId: null, shown: false })).toBe(false);
   });
   test('never bump a disabled, armed or unstarted hazard', () => {
-    expect(trackerNeedsBump({ messageIds: ids, trackerId: 'm1', status: 'disabled' })).toBe(false);
-    expect(trackerNeedsBump({ messageIds: ids, trackerId: 'm1', status: 'armed' })).toBe(false);
-    expect(trackerNeedsBump({ messageIds: ids, trackerId: 'm1', status: undefined })).toBe(false);
+    expect(
+      trackerNeedsBump({ shown: true, messageIds: ids, trackerId: 'm1', status: 'disabled' }),
+    ).toBe(false);
+    expect(
+      trackerNeedsBump({ shown: true, messageIds: ids, trackerId: 'm1', status: 'armed' }),
+    ).toBe(false);
+    expect(
+      trackerNeedsBump({ shown: true, messageIds: ids, trackerId: 'm1', status: undefined }),
+    ).toBe(false);
   });
 });
 

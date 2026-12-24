@@ -28,6 +28,12 @@ export function registerSettings() {
     },
     default: 'full',
   });
+  game.settings.register(MODULE_ID, 'showDefenses', {
+    ...common,
+    name: 'PF2E_HAZARDER.Settings.ShowDefenses.Name',
+    hint: 'PF2E_HAZARDER.Settings.ShowDefenses.Hint',
+    default: true,
+  });
   game.settings.register(MODULE_ID, 'publicFlavorCard', {
     ...common,
     name: 'PF2E_HAZARDER.Settings.PublicFlavorCard.Name',

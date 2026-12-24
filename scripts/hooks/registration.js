@@ -1,7 +1,7 @@
 import { MODULE_ID, OUTCOME_TO_DEGREE, STATUS } from '../constants.js';
 import { extractCheck, matchCheck } from '../services/RollMatcher.js';
 import { CHECK_TYPES, rankFromMessage } from '../services/HazardRunner.js';
-import { trackerMode } from '../services/cardModes.js';
+import { trackerMode, trackerShown } from '../services/cardModes.js';
 import { REACTION_OPTION } from '../services/actionSpend.js';
 import { attackedTokenIds } from '../services/turnLog.js';
 import { getSystemFlags } from '../systemCompat.js';
@@ -247,24 +247,33 @@ async function repostTracker(runner, tokenDoc, { byHand = false } = {}) {
   return runner.startHazard(tokenDoc, { byHand });
 }
 
-/**
- * PCs disable hazards on their own turns: keep each live hazard's tracker within reach.
- * Hazards that predate the module (no state yet) get their first tracker here too. When the GM
- * posts trackers by hand, one that is in chat stays where it is.
- */
-async function bumpTrackers(runner, combat) {
-  const messageIds = game.messages.contents.map((m) => m.id);
+/** Hazards that predate the module (no state yet) get their first tracker on the next turn. */
+async function startUntracked(runner, combat) {
   for (const c of combat.combatants) {
-    const token = c.token;
-    if (c.actor?.type !== 'hazard' || !token) continue;
-    const state = getState(token);
-    const trackerId = game.messages.get(getTrackerMessageId(token) ?? '')?.id ?? null;
-    if (state && trackerMode() === 'manual') continue;
-    if (!state || trackerNeedsBump({ messageIds, trackerId, status: state.status })) {
-      if (state?.status === STATUS.DISABLED) continue;
-      await repostTracker(runner, token);
+    if (c.actor?.type === 'hazard' && c.token && !getState(c.token)) {
+      await runner.startHazard(c.token);
     }
   }
+}
+
+/**
+ * PCs disable hazards on their own turns: once a round, as the hazard's turn passes, a tracker they
+ * are shown is brought back within reach. One only the GM sees stays where it is, and so does one
+ * the GM posts by hand.
+ */
+async function bumpTracker(runner, combat, prior, current) {
+  if (trackerMode() === 'manual' || !turnAdvanced(prior, current)) return;
+  const ended = combat.combatants.get(prior.combatantId ?? '');
+  const token = ended?.token;
+  if (ended?.actor?.type !== 'hazard' || !token) return;
+  const state = getState(token);
+  const needed = trackerNeedsBump({
+    messageIds: game.messages.contents.map((m) => m.id),
+    trackerId: game.messages.get(getTrackerMessageId(token) ?? '')?.id ?? null,
+    status: state?.status,
+    shown: trackerShown(state),
+  });
+  if (needed) await repostTracker(runner, token);
 }
 
 /** A hazard's turn just passed: what its routine does "at the end of its turn" is used now. */
@@ -305,8 +314,9 @@ export function registerHooks(runner) {
   Hooks.on('combatTurnChange', async (combat, prior, current) => {
     if (!runner.isWriter()) return;
     await endHazardTurn(combat, prior, current);
+    await bumpTracker(runner, combat, prior, current);
     if (!isHazardTurn(combat)) {
-      await bumpTrackers(runner, combat);
+      await startUntracked(runner, combat);
       return;
     }
     const state = getState(combat.combatant.token);

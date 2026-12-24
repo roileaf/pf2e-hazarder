@@ -8,6 +8,10 @@
         "Players": "Show players right away",
         "Manual": "Only when I post it"
       },
+      "ShowDefenses": {
+        "Name": "Show defenses on cards",
+        "Hint": "The GM's disable tracker and full turn card carry the hazard's AC, saves, Hardness, HP and details. Turn off for smaller cards. Applies to cards posted or updated from now on."
+      },
       "TurnCard": {
         "Name": "Hazard turn card",
         "Hint": "The card the GM gets on the hazard's turn. Short: its actions and Strikes, without the stats, the routine's text, passive abilities and reactions. Off: no card; actions are still counted in the combat tracker, and end-of-turn abilities still work.",

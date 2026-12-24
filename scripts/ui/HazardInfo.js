@@ -5,10 +5,11 @@ const TEMPLATE = `modules/${MODULE_ID}/templates/hazard-info.hbs`;
 
 /**
  * The GM's reference block for a hazard's cards: defenses, then stealth, description, the full
- * disable text and reset behind a fold. Empty string when the hazard has none of it.
+ * disable text and reset behind a fold. Empty string when the hazard has none of it,
+ * or when the GM turned it off.
  */
 export async function renderHazardInfo(actor, { liveHp = false } = {}) {
-  if (!actor) return '';
+  if (!actor || game.settings.get(MODULE_ID, 'showDefenses') === false) return '';
   const enrich = async (html) => {
     const text = String(html ?? '').trim();
     if (!text) return '';
