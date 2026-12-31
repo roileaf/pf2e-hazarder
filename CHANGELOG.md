@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.2
 
 - **Disabling takes two actions unless the hazard says otherwise**, as in the rules; it used to count as one. The tracker now shows the cost only when it isn't two. One-action wording ("each attempt is an Interact action") and checks made with a one-action move, such as Force Open or Grapple, are recognized. Plans you already saved are corrected too: check any where you had set an option to one action yourself.
 
