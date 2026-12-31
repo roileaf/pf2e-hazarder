@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Disabling takes two actions unless the hazard says otherwise**, as in the rules; it used to count as one. The tracker now shows the cost only when it isn't two. One-action wording ("each attempt is an Interact action") and checks made with a one-action move, such as Force Open or Grapple, are recognized. Plans you already saved are corrected too: check any where you had set an option to one action yourself.
+
 ## 1.2.1
 
 - **The disable tracker no longer keeps coming back.** While only the GM sees it, it stays where it was posted; the wrench on the turn card brings it down. Once players are shown it, it moves down at most once a round, right after the hazard's turn.

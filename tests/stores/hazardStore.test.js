@@ -27,7 +27,7 @@ const plan = {
   version: 1,
   confirmed: true,
   actionsPerTurn: 1,
-  components: [{ id: 'c1', count: 2, actionsEach: 0, disables: [{ id: 'd1' }] }],
+  components: [{ id: 'c1', count: 2, actionsEach: 0, disables: [{ id: 'd1', actions: 2 }] }],
 };
 
 test('plan round-trip copies data', async () => {
@@ -108,7 +108,7 @@ describe('base actor resolution for unlinked tokens', () => {
     const tokenA = synthetic(base);
     const tokenB = synthetic(base);
     await setPlan(tokenA, plan);
-    expect(base.flags['pf2e-hazarder'].plan).toEqual(plan);
+    expect(base.flags['pf2e-hazarder'].plan).toEqual({ ...plan, attemptDefault: 2 });
     expect(tokenA.flags['pf2e-hazarder'].plan).toBeUndefined();
     expect(getPlan(tokenB)).toEqual(plan);
     expect(getOrDraftPlan(tokenB)).toEqual({ plan, warnings: [], isDraft: false });
@@ -137,4 +137,32 @@ describe('base actor resolution for unlinked tokens', () => {
     const res = getOrDraftPlan(synthetic(base));
     expect(res.plan.components[0].disables[0].dc).toBe(18);
   });
+});
+
+test('a plan saved when attempts took one action by default is read again from the text', async () => {
+  const disables = [
+    { id: 'd1', skill: 'thievery', actions: 1 },
+    { id: 'd2', skill: 'crafting', actions: 1 },
+    { id: 'd3', skill: 'arcana', actions: 3 },
+    { id: 'd4', skill: 'nature' },
+  ];
+  const old = { ...plan, components: [{ ...plan.components[0], disables }] };
+  const actor = doc(
+    { plan: old },
+    {
+      name: 'H',
+      items: [],
+      system: {
+        details: {
+          disable:
+            '@Check[thievery|dc:20] to jam it, @Check[crafting|dc:20] (one action) to plug it',
+        },
+      },
+    },
+  );
+  const actionsOf = () => getPlan(actor).components[0].disables.map((d) => d.actions);
+  expect(actionsOf()).toEqual([2, 1, 3, 2]);
+  // Saved since: a 1 is the GM's own.
+  await setPlan(actor, old);
+  expect(actionsOf()).toEqual([1, 1, 3, undefined]);
 });

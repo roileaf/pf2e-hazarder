@@ -62,6 +62,7 @@
       "Title": "{name}: Disable",
       "NoDisables": "No disable options — edit the plan",
       "Counteract": "Counteract with {spell} (rank {rank}, DC {dc})",
+      "ActionPerAttempt": "1 action per attempt",
       "ActionsPerAttempt": "{count} actions per attempt",
       "Undo": "Undo last",
       "Reset": "Reset hazard",
@@ -149,7 +150,7 @@
       "OpenSheet": "Open hazard sheet",
       "MinRank": "Min. rank",
       "Actions": "Actions per attempt",
-      "ActionsHint": "Actions per attempt: how many actions one try at this option takes (e.g. \"(two actions)\" in the disable text).",
+      "ActionsHint": "Actions per attempt: how many actions one try at this option takes. Two unless the disable text says otherwise; the tracker shows any other number.",
       "Group": "Success group",
       "GroupHint": "Success group: options with the same letter earn their successes together (e.g. three successes between Nature and Occultism). Blank = the option counts on its own.",
       "Kind": {

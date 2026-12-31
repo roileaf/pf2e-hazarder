@@ -1,4 +1,4 @@
-import { PLAN_VERSION, RANKS } from '../constants.js';
+import { DEFAULT_ATTEMPT_ACTIONS, PLAN_VERSION, RANKS } from '../constants.js';
 import { parseCounteracts, parseInlineChecks, stripHtml } from './inline.js';
 
 const WORD_NUM = {
@@ -82,7 +82,17 @@ function ranksFor(rawDisable, checks) {
 // per bush)" or "as a 2-action activity" after the check (shared back across alternatives joined
 // only by connectors, like ranks), or an action glyph right before it (shared forward). Failing
 // that, a sentence for every option: "Each attempt takes 2 actions", "All attempts take 2 actions",
-// "Attempting the check takes two actions", "Each check … is a two-action activity".
+// "Attempting the check takes two actions", "Each check … is a two-action activity", "each attempt is
+// an Interact action". Failing that, what the action the check is made with takes (Force Open: 1),
+// and else the rules' 2-action activity.
+const ONE_ACTION_CHECKS = new Set(
+  ['climb', 'demoralize', 'force-open', 'grapple', 'perform', 'seek', 'swim'].map(
+    (slug) => `action:${slug}`,
+  ),
+);
+const INTERACT_BEFORE_RE = /\b(?:1|one|an)\s+Interact\s+action\s+and\s+an?\s*$/i;
+const INTERACT_ALL_RE =
+  /\b(?:each|every)\s+(?:attempt|check)\s+(?:is|takes|requires)\s+an\s+Interact\s+action\b/i;
 const COST_AFTER_RES = [
   /\(\s*(?:with\s+)?([1-3]|one|two|three)[\s-]+actions?\b[^)]*\)/i,
   /\bas\s+an?\s+([1-3]|one|two|three)[\s-]+action\s+activity\b/i,
@@ -101,6 +111,7 @@ function costAfter(tail) {
   return null;
 }
 function costForAll(text) {
+  if (INTERACT_ALL_RE.test(text)) return 1;
   for (const sentence of text.split(/(?<=[.;])\s+/)) {
     for (const re of COST_ALL_RES) {
       const m = re.exec(sentence);
@@ -118,14 +129,18 @@ function actionsFor(rawDisable, text, checks, joined, { inline }) {
   }
   const glyph = checks.map((c) => {
     if (!inline) return null;
-    const m = GLYPH_BEFORE_RE.exec(rawDisable.slice(0, c.index));
+    const before = rawDisable.slice(0, c.index);
+    if (INTERACT_BEFORE_RE.test(stripHtml(before))) return 1;
+    const m = GLYPH_BEFORE_RE.exec(before);
     return m ? GLYPH_ACTIONS[m[1].toLowerCase()] : null;
   });
   for (let i = 1; i < checks.length; i++) {
     if (glyph[i] == null && joined(i - 1)) glyph[i] = glyph[i - 1];
   }
   const all = costForAll(stripHtml(rawDisable));
-  return checks.map((_, i) => after[i] ?? glyph[i] ?? all ?? 1);
+  const usual = (c) =>
+    c.traits?.some((t) => ONE_ACTION_CHECKS.has(t)) ? 1 : DEFAULT_ATTEMPT_ACTIONS;
+  return checks.map((c, i) => after[i] ?? glyph[i] ?? all ?? usual(c));
 }
 
 // Alternatives joined only by connectors share the multiplier written after the last one.

@@ -1,4 +1,4 @@
-import { MODULE_ID } from '../constants.js';
+import { DEFAULT_ATTEMPT_ACTIONS, MODULE_ID } from '../constants.js';
 import { baseActor, getOrDraftPlan, setPlan } from '../stores/hazardStore.js';
 import { formToPlan, nextId, planToContext } from './planForm.js';
 
@@ -111,7 +111,7 @@ export class PlanPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       successesNeeded: 1,
       group: null,
       minRank: null,
-      actions: 1,
+      actions: DEFAULT_ATTEMPT_ACTIONS,
     });
     this.render();
   }

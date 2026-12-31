@@ -54,7 +54,7 @@ test('formToPlan parses numbers and confirms', () => {
       successesNeeded: 1,
       group: null,
       minRank: null,
-      actions: 1,
+      actions: 2,
     },
   ]);
 });
@@ -73,27 +73,27 @@ describe('actions per attempt', () => {
   const actionsOf = (plan) => plan.components[0].disables[0].actions;
 
   test('reads the typed number', () => {
-    expect(actionsOf(formToPlan(row({ actions: '2' }), base))).toBe(2);
+    expect(actionsOf(formToPlan(row({ actions: '1' }), base))).toBe(1);
   });
 
-  test('blank or below 1 means one action', () => {
-    expect(actionsOf(formToPlan(row({ actions: '' }), withSaved(3)))).toBe(1);
-    expect(actionsOf(formToPlan(row({ actions: '0' }), withSaved(3)))).toBe(1);
+  test('blank or below 1 means the usual two', () => {
+    expect(actionsOf(formToPlan(row({ actions: '' }), withSaved(3)))).toBe(2);
+    expect(actionsOf(formToPlan(row({ actions: '0' }), withSaved(3)))).toBe(2);
   });
 
   test('a missing field keeps the saved value', () => {
-    expect(actionsOf(formToPlan(row({}), withSaved(2)))).toBe(2);
+    expect(actionsOf(formToPlan(row({}), withSaved(3)))).toBe(3);
   });
 
-  test('a plan saved before the field existed defaults to 1', () => {
-    expect(actionsOf(formToPlan(row({}), base))).toBe(1);
+  test('a plan saved before the field existed defaults to 2', () => {
+    expect(actionsOf(formToPlan(row({}), base))).toBe(2);
   });
 
-  test('a new option defaults to 1', () => {
+  test('a new option defaults to 2', () => {
     const data = {
       components: { 0: { id: 'c1', name: 'x', disables: { 0: { skill: 'arcana' } } } },
     };
-    expect(formToPlan(data, base).components[0].disables[0].actions).toBe(1);
+    expect(formToPlan(data, base).components[0].disables[0].actions).toBe(2);
   });
 });
 

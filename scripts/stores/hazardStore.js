@@ -1,4 +1,4 @@
-import { MODULE_ID, PLAN_VERSION, STATE_VERSION } from '../constants.js';
+import { DEFAULT_ATTEMPT_ACTIONS, MODULE_ID, PLAN_VERSION, STATE_VERSION } from '../constants.js';
 import { draftPlan } from '../parser/draftPlan.js';
 import { createInitialState, syncStateToPlan } from '../services/RulesEngine.js';
 
@@ -13,13 +13,36 @@ export function baseActor(actor) {
   return actor.isToken ? (game.actors?.get(actor.id) ?? actor) : actor;
 }
 
+/**
+ * Plans saved while an attempt took one action by default have that 1 (or nothing) on options whose
+ * text names no cost: read those again from the text.
+ */
+function upgradeAttemptActions(plan, actor) {
+  const old = (d) => d.actions == null || d.actions === 1;
+  if (!plan.components?.some((c) => c.disables?.some(old))) return plan;
+  const source = actor.toObject?.();
+  const drafted = source ? draftPlan(source).plan.components.flatMap((c) => c.disables) : [];
+  for (const d of plan.components.flatMap((c) => c.disables ?? [])) {
+    if (!old(d)) continue;
+    const same = drafted.find((o) => o.id === d.id && o.skill === d.skill);
+    d.actions = same?.actions ?? DEFAULT_ATTEMPT_ACTIONS;
+  }
+  return plan;
+}
+
 export function getPlan(actor) {
-  const p = baseActor(actor)?.getFlag(MODULE_ID, 'plan');
-  return p?.version === PLAN_VERSION ? copy(p) : null;
+  const base = baseActor(actor);
+  const p = base?.getFlag(MODULE_ID, 'plan');
+  if (p?.version !== PLAN_VERSION) return null;
+  const { attemptDefault, ...plan } = copy(p);
+  return attemptDefault === DEFAULT_ATTEMPT_ACTIONS ? plan : upgradeAttemptActions(plan, base);
 }
 
 export async function setPlan(actor, plan) {
-  await baseActor(actor).setFlag(MODULE_ID, 'plan', copy(plan));
+  await baseActor(actor).setFlag(MODULE_ID, 'plan', {
+    ...copy(plan),
+    attemptDefault: DEFAULT_ATTEMPT_ACTIONS,
+  });
 }
 
 export function getOrDraftPlan(actor) {

@@ -114,11 +114,9 @@ function parseRank(value, prev) {
   return n != null && n >= 1 ? Math.min(RANKS.length - 1, n) : null;
 }
 
-// Actions per attempt: blank or < 1 means 1; a missing field keeps the saved value (or 1).
+// Actions per attempt: blank or < 1 means the usual 2; a missing field keeps the saved value.
 function parseActions(value, prev) {
-  if (value === undefined) return disableActions({ actions: prev });
-  const n = int(value);
-  return n != null && n >= 1 ? n : 1;
+  return disableActions({ actions: value === undefined ? prev : int(value) });
 }
 
 export const GROUP_IDS = ['A', 'B', 'C', 'D'];

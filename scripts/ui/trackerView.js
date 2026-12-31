@@ -1,4 +1,4 @@
-import { RANKS } from '../constants.js';
+import { DEFAULT_ATTEMPT_ACTIONS, RANKS } from '../constants.js';
 import {
   actionsRemaining,
   disableActions,
@@ -106,11 +106,14 @@ export function buildTrackerView({ name, plan, state, isGM }) {
               ? game.i18n.localize(`PF2E_HAZARDER.Rank.${RANKS[d.minRank]}`)
               : null,
             actions,
-            // A one-action attempt is the default and gets no badge.
+            // A two-action attempt is the default and gets no badge.
             actionsText:
-              actions > 1
-                ? game.i18n.format('PF2E_HAZARDER.Tracker.ActionsPerAttempt', { count: actions })
-                : null,
+              actions === DEFAULT_ATTEMPT_ACTIONS
+                ? null
+                : game.i18n.format(
+                    `PF2E_HAZARDER.Tracker.${actions === 1 ? 'ActionPerAttempt' : 'ActionsPerAttempt'}`,
+                    { count: actions },
+                  ),
             grouped,
             groupHead: heads ? groupHead(c, d, inst.progress) : null,
             have,

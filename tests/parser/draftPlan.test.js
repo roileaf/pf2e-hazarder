@@ -492,8 +492,29 @@ describe('actions per disable attempt', () => {
       (d) => d.actions,
     );
 
-  test('defaults to one action', () => {
-    expect(actionsOf('@Check[thievery|dc:20] (trained) to cut the wire')).toEqual([1]);
+  test('one-action wordings and moves', () => {
+    expect(
+      actionsOf(
+        '<p>A successful @Check[athletics|dc:13] or @Check[nature|dc:13] check smothers one square; each attempt is an Interact action.</p>',
+      ),
+    ).toEqual([1, 1]);
+    expect(
+      actionsOf('<p>1 Interact action and a @Check[athletics|dc:18] check to close the door.</p>'),
+    ).toEqual([1]);
+    expect(
+      actionsOf(
+        '<p>@Check[athletics|dc:25|traits:trap,action:force-open] or @Check[thievery|dc:25] to open a branch</p>',
+      ),
+    ).toEqual([1, 2]);
+    expect(
+      actionsOf(
+        '<p>@Check[athletics|dc:18|traits:action:force-open] to push a pillar over. Disabling a pillar requires two actions.</p>',
+      ),
+    ).toEqual([2]);
+  });
+
+  test('defaults to two actions', () => {
+    expect(actionsOf('@Check[thievery|dc:20] (trained) to cut the wire')).toEqual([2]);
   });
 
   test('"(two actions)" after a check, alternatives joined by "or" share it', () => {
@@ -508,9 +529,9 @@ describe('actions per disable attempt', () => {
   test('a cost written for one option stays on it', () => {
     expect(
       actionsOf(
-        '<p>@Check[religion|dc:27] (expert) to break the curse (2 actions), or @Check[performance|dc:22] (expert) to perform an opposing composition</p>',
+        '<p>@Check[religion|dc:27] (expert) to break the curse (3 actions), or @Check[performance|dc:22] (expert) to perform an opposing composition</p>',
       ),
-    ).toEqual([2, 1]);
+    ).toEqual([3, 2]);
   });
 
   test('"(3 actions)", "(with 2 actions)", "(one action)" and "per bush" wordings', () => {
@@ -520,7 +541,7 @@ describe('actions per disable attempt', () => {
       actionsOf(
         '@Check[thievery|dc:15] (trained) to push, @Check[crafting|dc:16] (one action) to neutralize',
       ),
-    ).toEqual([1, 1]);
+    ).toEqual([2, 1]);
     expect(
       actionsOf(
         '@Check[crafting|dc:20] or @Check[thievery|dc:20] (trained) on each bush (2 actions per bush).',
@@ -541,12 +562,12 @@ describe('actions per disable attempt', () => {
     ]);
   });
 
-  test('"as a 2-action activity"', () => {
+  test('"as a 3-action activity"', () => {
     expect(
       actionsOf(
-        '@Check[athletics|dc:17] (trained) to climb, or @Check[crafting|dc:25] (expert) as a 2-action activity to concoct an antacid',
+        '@Check[athletics|dc:17] (trained) to climb, or @Check[crafting|dc:25] (expert) as a 3-action activity to concoct an antacid',
       ),
-    ).toEqual([1, 2]);
+    ).toEqual([2, 3]);
   });
 
   test('an action glyph right before a check, shared with the alternative after it', () => {
@@ -592,9 +613,9 @@ describe('actions per disable attempt', () => {
   test('actions the hazard loses are not an attempt cost', () => {
     expect(
       actionsOf(
-        '<p>@Check[thievery|dc:20] to snap a branch. Each successful check removes one action from the haunt. Grappling a tier requires 2 actions.</p>',
+        '<p>@Check[thievery|dc:20] to snap a branch. Each successful check removes one action from the haunt. Grappling a tier requires 3 actions.</p>',
       ),
-    ).toEqual([1]);
+    ).toEqual([2]);
   });
 
   test('plain disable text without inline checks', () => {

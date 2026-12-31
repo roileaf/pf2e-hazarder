@@ -1,5 +1,7 @@
 export const MODULE_ID = 'pf2e-hazarder';
 export const PLAN_VERSION = 1;
+/** Actions one disable attempt takes unless the hazard says otherwise (GM Core, like Disable a Device). */
+export const DEFAULT_ATTEMPT_ACTIONS = 2;
 export const STATE_VERSION = 1;
 export const TAG_PREFIX = 'hazarder:instance:';
 

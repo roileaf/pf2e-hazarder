@@ -47,7 +47,7 @@ test('lists open options per instance with pool progress', () => {
     skill: 'athletics',
     dc: 44,
     minRank: 3,
-    actions: 1,
+    actions: 2,
   });
   expect(snap.options[1]).toMatchObject({
     label: 'crafting',
@@ -69,13 +69,13 @@ test('hides DCs when asked, and shared totals pool every option', () => {
   ]);
 });
 
-test("carries each option's actions per attempt, 1 for older plans", () => {
+test("carries each option's actions per attempt, 2 when the plan doesn't say", () => {
   const twoAction = structuredClone(plan);
-  twoAction.components[0].disables[1].actions = 2;
+  twoAction.components[0].disables[1].actions = 1;
   const snap = hazardSnapshot({
     tokenDoc,
     plan: twoAction,
     state: activate(createInitialState(twoAction)),
   });
-  expect(snap.options.slice(0, 3).map((o) => o.actions)).toEqual([1, 2, 1]);
+  expect(snap.options.slice(0, 3).map((o) => o.actions)).toEqual([2, 1, 2]);
 });

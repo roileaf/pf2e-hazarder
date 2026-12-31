@@ -22,7 +22,7 @@ export function hazardSnapshot({ tokenDoc, plan, state, showDC = true }) {
           label: disable.label ?? disable.skill,
           dc: showDC ? (disable.dc ?? null) : null,
           minRank: disable.minRank ?? null,
-          // Actions one attempt takes (1 for plans saved before the field existed).
+          // Actions one attempt takes (2 unless the hazard says otherwise).
           actions: disableActions(disable),
           traits: [...(disable.traits ?? [])],
           have,
